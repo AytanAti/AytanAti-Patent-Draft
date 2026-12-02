@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { analyze, caseTitle, defaultLimits } from '../src/analysis.js';
 import { buildMarkush } from '../src/chemistry.js';
-import { evidenceJson, exportCsv, makeDocx } from '../src/draft.js';
+import { evidenceJson, exportCsv, makeDocx, makeRussianPackage } from '../src/draft.js';
 import { readPdf } from '../src/pdf.js';
 import { ingestSource } from '../src/ingest.js';
 
@@ -38,6 +38,14 @@ async function rasterize(svg, width) {
 await mkdir(destination, { recursive: true });
 const binary = await makeDocx(data, markush, opts, rasterize);
 await writeFile(join(destination, 'patent-draft.docx'), new Uint8Array(binary));
+const uspReference = data.references.some(ref => ref.isUspExample);
+const russian = await makeRussianPackage(data, markush, {
+  ...opts, profile: 'ru', ipc: uspReference ? 'C07D 487/04' : '',
+  technicalProblem: uspReference ? 'оценка ингибирующей активности низкомолекулярных соединений в отношении USP1' : '',
+  technicalResult: uspReference ? 'в опубликованных данных для ряда исследованных соединений зарегистрировано ингибирование комплекса USP1/UAF1 в ферментативном тесте in vitro' : ''
+}, rasterize);
+await writeFile(join(destination, 'patent-rf-draft.zip'), russian);
+
 await writeFile(join(destination, 'evidence.json'), evidenceJson(data, markush, opts));
 await writeFile(join(destination, 'compound-activities.csv'), exportCsv(data, opts.limits));
 if (markush.svg) await writeFile(join(destination, 'markush.svg'), markush.svg);

@@ -5,7 +5,8 @@ import { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, 
   Sparkles, Upload, X, createIcons } from 'lucide/dist/esm/lucide/src/lucide.js';
 import { activityGrid, analyze, caseTitle, defaultLimits, roleNames, validateLimits } from './analysis.js';
 import { buildMarkush } from './chemistry.js';
-import { draftSections, evidenceJson, exportCsv, makeDocx, scopeNames, sectionNames } from './draft.js';
+import { editorSections, evidenceJson, exportCsv, exportSectionNames, makeDocx, makeRussianPackage, russianAbstractLength,
+  russianAbstractTarget, russianApplicationForm, russianChecks, russianRules, scopeNames } from './draft.js';
 import { ingestSource, sourceFacts } from './ingest.js';
 import { readPdf } from './pdf.js';
 import { nextReview, reviewProgress } from './review.js';
@@ -32,7 +33,8 @@ const nav = [
   { id: 'markush', label: 'Формула Маркуша', icon: 'layers-3' },
   { id: 'draft', label: 'Заявка', icon: 'file-text' }
 ];
-const defaults = () => ({ title: '', scope: 'observed', limits: { ...defaultLimits }, optional: true, audit: true, showRaw: false, edits: {} });
+const defaults = () => ({ title: '', profile: 'ru', ipc: '', technicalProblem: '', technicalResult: '', scope: 'observed', limits: { ...defaultLimits },
+  optional: true, audit: true, showRaw: false, edits: {}, ruEdits: {} });
 let state = {
   tab: 'sources', materials: [], decisions: {}, ignored: new Set(), data: null, options: defaults(), markush: null,
   error: '', busy: '', search: '', filter: 'all', section: 'summary', toast: '', dialog: null, demo: false, reviewKey: '', reviewPick: null, importLog: null
@@ -42,7 +44,8 @@ const count = () => state.data?.molecules.length ?? 0;
 const selected = () => state.data?.molecules.filter(mol => !state.ignored.has(mol.smiles)) ?? [];
 const sourceCount = () => state.materials.filter(source => !source.error).length;
 const reviewState = () => reviewProgress(state.data?.links ?? [], state.decisions);
-const title = () => state.options.title || (state.data?.usp ? caseTitle : 'Новый проект заявки');
+const title = () => state.options.title.trim() || (state.data?.usp ? caseTitle
+  : count() ? 'Биологически активные низкомолекулярные соединения' : 'Новый проект заявки');
 const button = (label, action, glyph, kind = 'secondary', disabled = false, extra = '') =>
   `<button class="btn ${kind}" type="button" data-action="${action}" ${disabled ? 'disabled' : ''} ${extra}>${glyph ? icon(glyph, 17) : ''}<span>${label}</span></button>`;
 
@@ -393,25 +396,49 @@ function renderMarkush() {
       '<tr><td colspan="3">На выбранном каркасе нет переменных позиций.</td></tr>'}</tbody></table></div></section>` : ''}`;
 }
 
+function draftModel() {
+  return state.markush ?? { kind: 'list', covers: selected().map(mol => mol.number) };
+}
+
+function russianCheckList() {
+  const issues = russianChecks(state.data, draftModel(), state.options);
+  return issues.length ? `<ul class="filing-list">${issues.map(issue => `<li>${e(issue)}</li>`).join('')}</ul>`
+    : '<p>Поля заполнены. Перед подачей сверьте содержание и комплект документов.</p>';
+}
+
+function updateRussianCheckList() {
+  const list = document.querySelector('#russian-checks');
+  if (list) list.innerHTML = russianCheckList();
+  const counter = document.querySelector('#abstract-counter');
+  if (counter) {
+    const { abstract } = editorSections(state.data, draftModel(), state.options);
+    counter.textContent = `${russianAbstractLength(title(), abstract, state.options)} знаков · ориентир ${russianAbstractTarget}`;
+  }
+}
+
 function renderDraft() {
   const hasData = count() > 0;
   const opts = state.options;
+  const russian = opts.profile === 'ru';
+  const names = exportSectionNames(opts.profile);
   const header = pageHeading('Черновик заявки', 'Проверьте формулировки и экспортируйте редактируемый документ.',
     button('Сохранить проект', 'save-project', 'folder-open', 'secondary', !pendingMaterials()) +
-    button('Скачать DOCX', 'docx', 'arrow-down-to-line', 'primary', !hasData || !!state.busy));
+    button(russian ? 'Скачать комплект РФ' : 'Скачать DOCX', 'docx', 'arrow-down-to-line', 'primary', !hasData || !!state.busy));
   if (!hasData) return header + empty('Добавьте структуры, чтобы сформировать черновик.');
-  const sections = draftSections(state.data, state.markush, opts);
-  const enabled = Object.keys(sectionNames).filter(key => opts.optional || !['technical','background'].includes(key));
+  const sections = editorSections(state.data, draftModel(), opts);
+  const enabled = Object.keys(names).filter(key => russian || opts.optional || !['technical','background'].includes(key));
   const section = enabled.includes(state.section) ? state.section : 'summary';
-  const [en, ruTitle] = sectionNames[section];
+  const [heading, subheading] = names[section];
   return header + `<div class="draft-grid">
     <section class="panel editor">
       <div class="draft-title"><label for="draft-title">Название заявки</label><input id="draft-title" value="${a(title())}" maxlength="260"></div>
       <div class="editor-tabs" role="group" aria-label="Разделы заявки">${enabled.map(key =>
-        `<button class="${section === key ? 'selected' : ''}" type="button" aria-pressed="${section === key}" data-section="${key}">${e(sectionNames[key][0])}</button>`).join('')}</div>
-      <div class="editor-body"><h2>${en}</h2><p>${ruTitle}</p>
-        <label class="sr-only" for="section-text">Текст раздела ${en}</label>
-        <textarea id="section-text" data-edit="${section}" rows="10">${e(opts.edits[section] ?? sections[section])}</textarea>
+        `<button class="${section === key ? 'selected' : ''}" type="button" aria-pressed="${section === key}" data-section="${key}">${e(names[key][0])}</button>`).join('')}</div>
+      <div class="editor-body"><h2>${heading}</h2>${subheading ? `<p>${subheading}</p>` : ''}
+        <label class="sr-only" for="section-text">Текст раздела ${heading}</label>
+        <textarea id="section-text" data-edit="${section}" rows="10">${e(sections[section])}</textarea>
+        ${russian && section === 'claims' ? '<p class="editor-note">На месте маркера [СТРУКТУРНЫЕ ФОРМУЛЫ] появятся изображения выбранных соединений. Для своей формулы можно заменить текст целиком.</p>' : ''}
+        ${russian && section === 'abstract' ? `<p id="abstract-counter" class="editor-note">${russianAbstractLength(title(), sections.abstract, opts)} знаков · ориентир ${russianAbstractTarget}</p>` : ''}
         ${section === 'examples' ? `<p class="editor-note">К этому тексту при экспорте добавятся структуры, синтетические и биологические примеры и таблица результатов.</p>` : ''}
         ${section === 'detailed' && state.markush?.kind === 'core' && opts.scope !== 'list' ?
           `<p class="editor-note">При экспорте добавятся формула (I), заместители и наблюдавшиеся сочетания.</p>` : ''}
@@ -421,17 +448,34 @@ function renderDraft() {
     </section>
     <div class="draft-aside">
       <section class="panel settings">${panelHeading('Параметры экспорта', '', 'file-text')}
+        <label class="filing-field" for="export-profile">Формат
+          <select id="export-profile"><option value="ru" ${russian ? 'selected' : ''}>РФ · комплект DOCX в ZIP</option>
+            <option value="pct" ${!russian ? 'selected' : ''}>Международный черновик · DOCX</option></select>
+        </label>
+        ${russian ? `<label class="filing-field" for="export-ipc">Индекс МПК
+          <input id="export-ipc" data-filing="ipc" maxlength="160" placeholder="Например, C07D 487/04" value="${a(opts.ipc)}"></label>
+          <label class="filing-field" for="export-problem">Техническая задача
+            <textarea id="export-problem" data-filing="technicalProblem" rows="2" maxlength="1000">${e(opts.technicalProblem)}</textarea>
+          </label>
+          <label class="filing-field" for="export-result">Технический результат
+            <textarea id="export-result" data-filing="technicalResult" rows="3" maxlength="2000">${e(opts.technicalResult)}</textarea>
+          </label>
+          <p class="filing-links"><a href="${russianRules}" target="_blank" rel="noopener">Требования к заявке</a> ·
+            <a href="${russianApplicationForm}" target="_blank" rel="noopener">Бланк заявления</a></p>` : ''}
         <fieldset><legend>Границы IC₅₀, нМ</legend>
           <div class="limits">${['a','b','c'].map(key => `<label>${key.toUpperCase()} ≤
             <input id="limit-${key}" type="number" step="any" min="0.000001" value="${a(opts.limits[key])}" data-limit="${key}"></label>`).join('')}</div>
           <p>Категория D выше последней границы. Категории из источников сохраняются.</p>
         </fieldset>
-        <label class="toggle"><input id="toggle-optional" type="checkbox" ${opts.optional ? 'checked' : ''}>Technical Field и Background</label>
-        <label class="toggle"><input id="toggle-audit" type="checkbox" ${opts.audit ? 'checked' : ''}>Источники и журнал проверки</label>
+        ${russian ? '' : `<label class="toggle"><input id="toggle-optional" type="checkbox" ${opts.optional ? 'checked' : ''}>Technical Field и Background</label>
+        <label class="toggle"><input id="toggle-audit" type="checkbox" ${opts.audit ? 'checked' : ''}>Источники и журнал проверки</label>`}
         <label class="toggle"><input id="toggle-showRaw" type="checkbox" ${opts.showRaw ? 'checked' : ''}>Исходные значения IC₅₀</label>
-        <div class="settings-meta"><strong>Охват заявки</strong><span>${e(scopeNames[state.markush?.kind === 'core' ? opts.scope : 'list'])}</span></div>
+        <div class="settings-meta"><strong>Охват заявки</strong><span>${russian ? 'Структурные формулы выбранных соединений' : e(scopeNames[state.markush?.kind === 'core' ? opts.scope : 'list'])}</span></div>
         <button class="text-btn" type="button" data-action="evidence">${icon('arrow-down-to-line', 15)} Выгрузить данные проверки</button>
       </section>
+      ${russian ? `<section class="panel export-check">${panelHeading('Перед подачей', 'Комплект выгружается как редактируемый черновик.', 'clipboard-check')}
+        <div id="russian-checks">${russianCheckList()}</div>
+      </section>` : ''}
       ${state.data.findings.length ? `<section class="panel export-check">${panelHeading('Перед экспортом', '', 'clipboard-check')}${findings(state.data.findings, 3)}</section>` : ''}
     </div>
   </div>`;
@@ -651,8 +695,15 @@ function validateProject(project) {
   const options = { ...defaults(), title: typeof original.title === 'string' ? original.title.slice(0, 260) : '',
     scope: Object.hasOwn(scopeNames, original.scope) ? original.scope : 'observed', limits,
     optional: original.optional !== false, showRaw: original.showRaw === true, audit: original.audit !== false,
-    edits: Object.fromEntries(Object.keys(sectionNames).filter(key => typeof original.edits?.[key] === 'string')
-      .map(key => [key, original.edits[key]])) };
+    profile: original.profile === 'pct' || original.profile === 'ru' ? original.profile
+      : Object.keys(original.edits ?? {}).length ? 'pct' : 'ru',
+    ipc: typeof original.ipc === 'string' ? original.ipc.slice(0, 160) : '',
+    technicalProblem: typeof original.technicalProblem === 'string' ? original.technicalProblem.slice(0, 1000) : '',
+    technicalResult: typeof original.technicalResult === 'string' ? original.technicalResult.slice(0, 2000) : '',
+    edits: Object.fromEntries(Object.keys(exportSectionNames('pct')).filter(key => typeof original.edits?.[key] === 'string')
+      .map(key => [key, original.edits[key]])),
+    ruEdits: Object.fromEntries(Object.keys(exportSectionNames('ru')).filter(key => typeof original.ruEdits?.[key] === 'string')
+      .map(key => [key, original.ruEdits[key]])) };
   return { materials: project.materials, decisions: project.decisions ?? {},
     ignored: new Set(Array.isArray(project.ignored) ? project.ignored : []), options, demo: project.demo === true };
 }
@@ -717,10 +768,16 @@ async function docxExport() {
   await work('Собираем документ Word…', async () => {
     if (!selected().length) throw new Error('Включите хотя бы одну структуру в формулу изобретения.');
     ensureMarkush();
-    const model = state.markush ?? { kind: 'list', covers: selected().map(mol => mol.number) };
-    const blob = await makeDocx(state.data, model, state.options, rasterize);
-    download(blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'patent-draft.docx');
-    toast('DOCX сформирован');
+    const model = draftModel();
+    if (state.options.profile === 'ru') {
+      const archive = await makeRussianPackage(state.data, model, state.options, rasterize);
+      download(archive, 'application/zip', 'patent-rf-draft.zip');
+      toast('Комплект РФ сформирован');
+    } else {
+      const blob = await makeDocx(state.data, model, state.options, rasterize);
+      download(blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'patent-draft.docx');
+      toast('DOCX сформирован');
+    }
   });
 }
 
@@ -823,11 +880,11 @@ async function action(key) {
           download(evidenceJson(state.data, state.markush, state.options), 'application/json', 'patent-evidence.json');
         } catch (error) { showError(error); }
         break;
-      case 'reset-section': delete state.options.edits[state.section]; render(); break;
+      case 'reset-section': delete state.options[state.options.profile === 'ru' ? 'ruEdits' : 'edits'][state.section]; render(); break;
       case 'save-project': saveProject(); break;
       case 'ai-revise': await aiRevise(); break;
       case 'accept-ai':
-        state.options.edits[state.dialog.section] = document.querySelector('#ai-result').value;
+        state.options[state.options.profile === 'ru' ? 'ruEdits' : 'edits'][state.dialog.section] = document.querySelector('#ai-result').value;
         state.dialog = null;
         toast('Редактура применена');
         break;
@@ -881,12 +938,20 @@ app.addEventListener('input', ({ target }) => {
     input.focus();
     if (end !== null) input.setSelectionRange(end, end);
   }
-  if (target.dataset.edit) state.options.edits[target.dataset.edit] = target.value;
+  if (target.dataset.edit) {
+    state.options[state.options.profile === 'ru' ? 'ruEdits' : 'edits'][target.dataset.edit] = target.value;
+    updateRussianCheckList();
+  }
+  if (target.dataset.filing) {
+    state.options[target.dataset.filing] = target.value;
+    updateRussianCheckList();
+  }
   if (target.id === 'draft-title') {
     state.options.title = target.value;
     const preview = document.querySelector('.top-project');
     preview.textContent = short(title(), 72);
     preview.title = title();
+    updateRussianCheckList();
   }
   if (target.dataset.limit) {
     const key = target.dataset.limit;
@@ -916,6 +981,12 @@ app.addEventListener('change', async ({ target }) => {
       if (target.checked) state.ignored.delete(compound.smiles); else state.ignored.add(compound.smiles);
       state.markush = null; render();
       document.querySelector(`[data-include="${compound.number}"]`)?.focus();
+    }
+    if (target.id === 'export-profile') {
+      state.options.profile = target.value;
+      if (!Object.hasOwn(exportSectionNames(target.value), state.section)) state.section = 'summary';
+      render();
+      document.querySelector('#export-profile')?.focus();
     }
     if (target.name === 'scope') { state.options.scope = target.value; render(); document.querySelector(`[name="scope"][value="${target.value}"]`)?.focus(); }
     if (target.id.startsWith('toggle-')) { state.options[target.id.slice(7)] = target.checked; render(); document.getElementById(target.id)?.focus(); }

@@ -380,3 +380,14 @@ dialog::backdrop { background: #172d58a0; }
   .top-actions { gap: 2px; }
   .topbar .icon-btn { width: 33px; height: 34px; }
 }
+
+.filing-field { display: grid; gap: 5px; margin-bottom: 12px; font-size: .9rem; font-weight: 720; }
+.filing-field input, .filing-field select, .filing-field textarea {
+  min-width: 0; width: 100%; padding: 8px; border: 1px solid #d5dce1; border-radius: 7px;
+  color: #233740; background: #fafbfd; font-size: .9rem; font-weight: 500;
+}
+.filing-field textarea { resize: vertical; }
+.filing-links, .filing-list { font-size: .88rem; line-height: 1.5; margin: 0 0 11px; }
+.filing-links a { color: #315563; }
+.filing-list { padding-left: 18px; }
+.filing-list li + li { margin-top: 5px; }
