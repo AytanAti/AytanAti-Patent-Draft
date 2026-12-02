@@ -1,17 +1,19 @@
 import initRdkit from '@rdkit/rdkit';
 import wasmUrl from '@rdkit/rdkit/dist/RDKit_minimal.wasm?url';
 import { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, ClipboardCheck,
-  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, Link2, ListFilter, LockKeyhole, Plus, Search,
+  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, LayoutGrid, Link2, ListFilter, LockKeyhole, Plus, Search, Share2,
   ShieldCheck, Sparkles, Upload, X, createIcons } from 'lucide/dist/esm/lucide/src/lucide.js';
 import { activityGrid, analyze, caseTitle, defaultLimits, roleNames, validateLimits } from './analysis.js';
 import { buildMarkush } from './chemistry.js';
 import { draftSections, evidenceJson, exportCsv, makeDocx, scopeNames, sectionNames } from './draft.js';
 import { inferredRole, parseMaterial, patentReference } from './sources.js';
 import { readPdf } from './pdf.js';
+import { nextReview, reviewProgress } from './review.js';
+import '@fontsource-variable/manrope';
 import './style.css';
 
 const icons = { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, ClipboardCheck,
-  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, Link2, ListFilter, LockKeyhole, Plus, Search, ShieldCheck, Sparkles, Upload, X };
+  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, LayoutGrid, Link2, ListFilter, LockKeyhole, Plus, Search, Share2, ShieldCheck, Sparkles, Upload, X };
 const icon = (name, size = 18) => `<i data-lucide="${name}" width="${size}" height="${size}" aria-hidden="true"></i>`;
 const e = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const a = row => e(row);
@@ -23,21 +25,23 @@ let rd;
 let pdfModule;
 
 const nav = [
+  { id: 'overview', label: 'Обзор', icon: 'layout-grid' },
   { id: 'sources', label: 'Источники', icon: 'folder-open' },
   { id: 'compounds', label: 'Соединения', icon: 'flask-conical' },
+  { id: 'review', label: 'Проверка', icon: 'clipboard-check' },
   { id: 'markush', label: 'Формула Маркуша', icon: 'layers-3' },
   { id: 'draft', label: 'Черновик заявки', icon: 'file-text' }
 ];
 const defaults = () => ({ title: '', scope: 'observed', limits: { ...defaultLimits }, optional: true, audit: true, showRaw: false, edits: {} });
 let state = {
-  tab: 'sources', materials: [], decisions: {}, ignored: new Set(), data: null, options: defaults(), markush: null,
-  error: '', busy: '', search: '', filter: 'all', section: 'summary', toast: '', dialog: null, demo: false
+  tab: 'overview', materials: [], decisions: {}, ignored: new Set(), data: null, options: defaults(), markush: null,
+  error: '', busy: '', search: '', filter: 'all', section: 'summary', toast: '', dialog: null, demo: false, reviewKey: '', reviewPick: null
 };
 const pendingMaterials = () => state.materials.length;
 const count = () => state.data?.molecules.length ?? 0;
 const selected = () => state.data?.molecules.filter(mol => !state.ignored.has(mol.smiles)) ?? [];
 const sourceCount = () => state.materials.filter(source => !source.error).length;
-const note = () => state.data?.findings.filter(finding => finding.level === 'warning').length ?? 0;
+const reviewState = () => reviewProgress(state.data?.links ?? [], state.decisions);
 const title = () => state.options.title || (state.data?.usp ? caseTitle : 'Новый проект заявки');
 const button = (label, action, glyph, kind = 'secondary', disabled = false, extra = '') =>
   `<button class="btn ${kind}" type="button" data-action="${action}" ${disabled ? 'disabled' : ''} ${extra}>${glyph ? icon(glyph, 17) : ''}<span>${label}</span></button>`;
@@ -86,33 +90,140 @@ function stat(label, value, glyph, tone = '') {
   return `<div class="stat"><span class="stat-icon ${tone}">${icon(glyph, 19)}</span><div><strong>${e(value)}</strong><span>${label}</span></div></div>`;
 }
 
-function heroArt() {
-  return `<svg class="hero-art" viewBox="0 0 360 228" aria-hidden="true" focusable="false">
-    <g fill="none" stroke="white" stroke-width="1.5" opacity=".39">
-      <path d="M171 29l40 23v46l-40 23-40-23V52zM211 98l40 23v46l-40 23-40-23v-46zM251 121l40-23 40 23v46l-40 23-40-23zM251 29l40 23v46l-40 23-40-23V52zM131 98l-40 23v46l40 23 40-23v-46zM91 121l-40-23-40 23v46l40 23 40-23z"/>
-      <path d="M251 167v44M291 52l39-23M171 29V2M131 52L91 29M51 98V71M331 121l29-17" opacity=".65"/>
-      <path d="M171 43l28 16v32l-28 16-28-16V59zM251 135l28 16v32M211 176l-28-16v-32M303 113l16 9v32l-28 16" opacity=".42"/>
-    </g><g fill="#b9ceff"><circle cx="171" cy="29" r="4"/><circle cx="211" cy="98" r="4.3"/><circle cx="251" cy="121" r="5.6"/><circle cx="291" cy="52" r="3.7"/><circle cx="131" cy="98" r="4.6"/><circle cx="91" cy="167" r="3.7"/><circle cx="331" cy="167" r="4.6"/><circle cx="51" cy="71" r="3"/></g>
-    <g fill="white"><circle cx="251" cy="29" r="3.3"/><circle cx="291" cy="98" r="4.6"/><circle cx="171" cy="167" r="5"/><circle cx="91" cy="121" r="4.5"/><circle cx="51" cy="190" r="3"/><circle cx="251" cy="211" r="3"/></g>
-  </svg>`;
+function renderOverview() {
+  const review = reviewState();
+  const data = state.data;
+  const hasFiles = Boolean(sourceCount());
+  const canReview = count() && review.open.length;
+  const needsExamples = count() && !review.total;
+  const canExport = count() && !needsExamples && !review.open.length;
+  const primary = canReview ? button('Продолжить проверку', 'review', 'clipboard-check', 'primary')
+    : needsExamples ? button('Добавить записку синтетика', 'pick', 'upload', 'primary', !!state.busy)
+    : canExport ? button('Открыть черновик', 'draft', 'file-text', 'primary')
+    : button('Добавить материалы', 'pick', 'upload', 'primary', !!state.busy);
+  const titleText = canReview ? 'Проверьте связи синтеза' : needsExamples ? 'Добавьте примеры синтеза' : canExport ? 'Соберите черновик' : 'Создайте патентное досье';
+  const subtitle = canReview ? 'Сопоставьте предложенные структуры с исходными записями.'
+    : needsExamples ? 'Структуры загружены. Добавьте исходные записи для сопоставления.'
+    : canExport ? 'Проверьте формулу Маркуша и разделы перед экспортом.'
+    : 'Загрузите структуры молекул, записки и данные испытаний.';
+  return pageHeading('Обзор проекта', hasFiles ? e(title()) : 'Рабочее пространство для подготовки патентной заявки.',
+    button('Поделиться', 'share', 'share-2', 'secondary') + button('Источники', 'sources', 'folder-open'))
+    + `<div class="workspace-grid">
+      <section class="workspace-card">
+        <div class="workspace-copy">
+          <div class="workspace-kicker">${icon(canReview ? 'clipboard-check' : canExport ? 'file-text' : 'upload', 17)} Следующее действие</div>
+          <h2>${titleText}</h2><p>${subtitle}</p>
+          <div class="hero-actions">${primary}${hasFiles ? '' : button('Открыть демо USP1', 'demo', 'flask-conical', 'secondary', !!state.busy)}</div>
+        </div>
+        <div class="workspace-decoration" aria-hidden="true"><div class="workspace-orbit"></div><div class="workspace-orbit orbit-second"></div><div class="workspace-orbit orbit-third"></div></div>
+      </section>
+      <section class="panel readiness-card">
+        ${panelHeading(hasFiles ? 'Сверка связей' : 'Демо USP1', '', hasFiles ? 'clipboard-check' : 'flask-conical')}
+        ${hasFiles ? `<div class="readiness-count"><strong>${review.resolved + review.rejected}</strong><span>из ${review.total} рассмотрено</span></div>
+          ${reviewBar(review)}<p>${review.resolved} подтверждено · ${review.rejected} отклонено</p>`
+          : `<p>Готовый пример на серии ингибиторов USP1. Можно сразу проверить связи и собрать DOCX.</p>
+            <div class="demo-metrics"><span><strong>15</strong> структур</span><span><strong>12</strong> примеров</span></div>`}
+        ${hasFiles ? button('Замечания по проекту', 'all-findings', '', 'link') :
+          button('Посмотреть пример', 'demo', '', 'link', !!state.busy)}
+      </section>
+    </div>
+    ${hasFiles ? `<div class="stats">
+      ${stat('Источники', sourceCount(), 'folder-open')}
+      ${stat('Уникальные структуры', count(), 'flask-conical', 'purple')}
+      ${stat('Примеры синтеза', review.total, 'file-text', 'green')}
+      ${stat('Данные активности', data?.results.length ?? 0, 'activity', 'amber')}
+    </div>` : ''}
+    <div class="overview-grid overview-bottom">
+      <section class="panel">
+        ${panelHeading('Этапы работы', '', 'layout-grid')}
+        <div class="route-list">${[
+          ['sources', 'Источники', hasFiles ? `${sourceCount()} загружено` : 'Добавить файлы', 'folder-open'],
+          ['review', 'Проверка', review.open.length ? `${review.open.length} к рассмотрению` : review.total ? 'Связи рассмотрены' : 'Сверить структуры и записи', 'clipboard-check'],
+          ['markush', 'Формула Маркуша', state.markush?.kind === 'core' ? `${state.markush.covers.length} структур в формуле` : 'Проверить охват', 'layers-3'],
+          ['draft', 'Черновик заявки', 'Редактировать и скачать DOCX', 'file-text']
+        ].map(([route, label, detail, glyph]) => `<button class="route-row" type="button" data-action="${route}">
+          <span class="route-icon">${icon(glyph, 18)}</span><span><strong>${label}</strong><small>${detail}</small></span>${icon('chevron-right', 17)}</button>`).join('')}</div>
+      </section>
+      <aside class="panel readout">
+        ${panelHeading(hasFiles ? 'Замечания по данным' : 'Как начать', '', hasFiles ? 'circle-alert' : 'book-open')}
+        ${hasFiles ? findings(data?.findings ?? [], 3) : `<p class="start-text">Поддерживаются SDF, MOL, DOCX, PDF, XLSX, CSV и TXT. Файлы обрабатываются в браузере.</p>
+          ${button('Открыть проект JSON', 'pick-project', 'folder-open', 'secondary', !!state.busy)}
+          <button type="button" class="text-btn" data-action="help">Руководство</button>`}
+      </aside>
+    </div>`;
+}
+
+function reviewBar(progress) {
+  const lookedAt = progress.resolved + progress.rejected;
+  if (!progress.total) return '';
+  return `<progress class="review-progress" value="${lookedAt}" max="${progress.total}" aria-label="Рассмотренные связи">${lookedAt} из ${progress.total}</progress>`;
+}
+
+function renderReview() {
+  const progress = reviewState();
+  const heading = pageHeading('Проверка связей', 'Сверьте структуру с исходной записью.',
+    button('Таблица соединений', 'compounds', 'flask-conical', 'secondary'));
+  if (!count()) return heading + empty('Загрузите структуры и синтетические записи для проверки.');
+  if (!progress.total) return heading + empty('Добавьте записку синтетика с пронумерованными примерами.');
+  const link = progress.open.find(item => item.key === state.reviewKey) ?? progress.open[0];
+  if (!link) return heading + `<section class="panel empty"><span class="panel-icon">${icon('check', 23)}</span>
+    <h2>Очередь рассмотрена</h2><p>${progress.resolved} связей подтверждено · ${progress.rejected} отклонено.</p>
+    ${button('К формуле Маркуша', 'markush', 'layers-3', 'primary')}</section>`;
+
+  const candidates = state.data.molecules;
+  const chosen = state.reviewPick?.key === link.key ? state.reviewPick.number : link.number;
+  const tagged = candidates.find(item => item.number === chosen);
+  const optionOrder = [
+    ...candidates.filter(item => link.candidates.includes(item.number)),
+    ...candidates.filter(item => !link.candidates.includes(item.number))
+  ];
+  const image = link.images?.at(-1)?.data ?? '';
+  const srcImage = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image) ? image : '';
+  return heading + `<div class="review-grid">
+    <section class="panel review-queue" aria-label="Очередь проверки">
+      <div class="queue-header"><h2>Очередь</h2><span class="queue-count">${progress.open.length}</span></div>
+      <p class="queue-summary">${progress.resolved + progress.rejected} из ${progress.total} рассмотрено</p>
+      ${reviewBar(progress)}
+      <ol class="queue-list">${progress.open.map(item => `<li><button type="button" data-review-open="${a(item.key)}"
+        aria-current="${item.key === link.key ? 'true' : 'false'}"><span>${e(item.heading)}</span>
+        ${icon(item.number ? 'link-2' : 'circle-alert', 15)}</button></li>`).join('')}</ol>
+    </section>
+    <section class="panel review-detail" aria-labelledby="review-title">
+      <div class="review-header"><div><h2 id="review-title" tabindex="-1">${e(link.heading)}</h2><p>${e(link.source)}</p></div>
+        ${status(link.number ? 'Предварительная связь' : 'Нужна структура', 'warning')}</div>
+      <div class="evidence-grid">
+        <div class="evidence-card candidate-card">
+          <label for="review-candidate">Структура из SDF</label>
+          <select id="review-candidate"><option value="">Выберите соединение</option>${optionOrder.map(item =>
+            `<option value="${item.number}" ${item.number === chosen ? 'selected' : ''}>№ ${item.number} · ${item.mass.toFixed(2)}${link.candidates.includes(item.number) ? ' · кандидат' : ''}</option>`).join('')}</select>
+          ${tagged ? `<div class="review-structure" role="img" aria-label="Структура соединения ${tagged.number}">${tagged.svg}</div>
+            <div class="review-meta"><code title="${a(tagged.smiles)}">${e(tagged.smiles)}</code>
+            <small>${e(tagged.origins[0]?.source)} · запись ${tagged.origins[0]?.record ?? '—'}</small></div>`
+            : `<div class="review-structure placeholder">${icon('flask-conical', 25)}<p>Выберите соединение, чтобы показать структуру.</p></div>`}
+        </div>
+        <div class="evidence-card source-evidence">
+          <h3>Исходная запись</h3>
+          <p class="assay-mass">${link.mass ? `[M+H]⁺ ${link.mass}` : 'Масса не указана'}</p>
+          ${srcImage ? `<button class="scheme-preview" type="button" data-action="show-scheme" aria-label="Увеличить схему из исходной записи"><img class="review-source-image" src="${a(srcImage)}" alt=""><span>Увеличить схему</span></button>` : ''}
+          <div class="source-preview ${srcImage ? 'with-image' : ''}" tabindex="0">${e(link.body)}</div>
+        </div>
+      </div>
+      <div class="review-footer">
+        <p>${icon('link-2', 17)}${e(link.reason)}${link.candidates.length > 1 ? ` · кандидаты № ${link.candidates.join(', ')}` : ''}</p>
+        <div class="review-actions">
+          <button type="button" class="btn primary" data-review-confirm ${tagged ? '' : 'disabled'}>${icon('check', 17)} Подтвердить</button>
+          <button type="button" class="btn secondary" data-review-reject>Отклонить</button>
+          ${button('К следующей', 'next-review', '', 'link', progress.open.length < 2)}
+        </div>
+      </div>
+    </section>
+  </div>`;
 }
 
 function renderSources() {
   const sources = state.materials;
-  return `<section class="hero">
-    <div class="hero-copy"><h1 id="main-title" tabindex="-1">${sources.length ? 'Исходные материалы' : 'Подготовка патентной заявки'}</h1>
-    <p>Свяжите структуры молекул, синтез и биологические данные в одном редактируемом черновике.</p>
-    <div class="hero-actions">${button('Загрузить файлы', 'pick', 'upload', 'white', !!state.busy)}
-      ${button('Открыть демо USP1', 'demo', 'flask-conical', 'ghost-white', !!state.busy)}</div></div>
-    ${heroArt()}
-  </section>
-  <div class="stats">
-    ${stat('Источники', sourceCount(), 'folder-open')}
-    ${stat('Уникальные структуры', count(), 'flask-conical', 'purple')}
-    ${stat('Примеры синтеза', state.data?.links.length ?? 0, 'file-text', 'green')}
-    ${stat('Требуют проверки', note(), 'clipboard-check', 'amber')}
-  </div>
-  <div class="overview-grid">
+  return pageHeading('Источники', 'Структуры, записки и результаты испытаний.',
+    button('Загрузить файлы', 'pick', 'upload', 'primary', !!state.busy)) + `  <div class="overview-grid">
     <section class="panel">
       ${panelHeading('Файлы проекта', 'Добавьте лабораторные материалы, структуры и таблицы.', 'folder-open')}
       <button type="button" class="drop" id="dropzone" data-action="pick" ${state.busy ? 'disabled' : ''}>
@@ -199,7 +310,8 @@ function renderCompounds() {
       ${stat('Связи на проверке', data.pending + data.unmatched, 'clipboard-check', 'amber')}
       ${stat('Измерения и категории', data.results.length, 'activity', 'purple')}</div>
     ${data.pending ? `<div class="notice warning">${icon('circle-alert')}<div><strong>${data.pending} предварительных связей</strong>
-      <p>Откройте соединение и сверьте структуру с исходной записью. † отмечает результаты по предварительной связи.</p></div></div>` : ''}
+      <p>† отмечает результаты по предварительной связи.</p></div>
+      ${button('Открыть проверку', 'review', 'clipboard-check', 'secondary')}</div>` : ''}
     <section class="panel table-panel">
       <div class="table-toolbar">
         <label class="search">${icon('search', 17)}<input id="compound-search" type="search" value="${a(state.search)}" placeholder="Номер, ID или SMILES" autocomplete="off"></label>
@@ -341,6 +453,21 @@ function renderDialog() {
       <li>Постройте каркас, выберите вариант охвата и проверьте заместители. Расширенный вариант требует экспертной оценки.</li>
       <li>Проверьте разделы, выставьте пороги IC₅₀ и скачайте DOCX. При необходимости сохраните проект в JSON.</li></ol>
       <a class="doc-link" href="./user-guide.html" target="_blank" rel="noopener">Подробное руководство</a>`;
+  } else if (info.type === 'scheme') {
+    heading = 'Схема из исходной записи';
+    content = `<img class="scheme-full" src="${a(info.image)}" alt="Схема из синтетической записи">`;
+  } else if (info.type === 'share') {
+    heading = 'Поделиться';
+    const url = new URL('./', location.href).href;
+    content = `<div class="share-options">
+      <label for="share-url"><strong>Ссылка на приложение</strong><input id="share-url" value="${a(url)}" readonly></label>
+      <p>На размещённой версии пригласите зрителя по email через настройки доступа сайта в ChatGPT Sites.</p>
+      ${button('Скопировать адрес', 'copy-link', 'link-2', 'primary')}
+      <div class="share-divider"></div>
+      <strong>Передать данные проекта</strong>
+      <p>Скачайте JSON и передайте его тому, кто будет работать с материалами. Файл открывается через «Открыть проект JSON».</p>
+      ${button('Скачать проект JSON', 'save-project', 'arrow-down-to-line', 'secondary', !pendingMaterials())}
+    </div>`;
   } else if (info.type === 'confirm-demo') {
     heading = 'Открыть демопроект';
     content = `<p>Демо заменит материалы в текущей вкладке. Сохраните проект в JSON, если хотите вернуться к нему.</p>
@@ -376,16 +503,16 @@ function renderDialog() {
 }
 
 function render() {
-  const page = { sources: renderSources, compounds: renderCompounds, markush: renderMarkush, draft: renderDraft }[state.tab];
-  const no = [sourceCount(), count(), state.markush?.covers.length || 0, ''];
+  const page = { overview: renderOverview, sources: renderSources, compounds: renderCompounds, review: renderReview, markush: renderMarkush, draft: renderDraft }[state.tab];
+  const counts = { sources: sourceCount(), compounds: count(), review: reviewState().open.length };
   app.innerHTML = `<a class="skip" href="#main">К основному содержимому</a>
     <header class="topbar"><div class="brand"><img src="/mark.svg" width="36" height="36" alt=""><span>Patent <b>Workbench</b></span></div>
       <div class="top-divider"></div><span class="top-project" title="${a(title())}">${e(short(title(), 72))}</span>
       <div class="top-actions"><span class="secure">${icon('lock-keyhole', 15)}<span>Локальная обработка</span></span>
         <button class="icon-btn help" type="button" data-action="help" aria-label="Руководство" title="Руководство">${icon('circle-help', 21)}</button></div></header>
     <div class="layout"><aside class="sidebar"><nav aria-label="Этапы работы">
-      ${nav.map(({ id, label, icon: glyph }, i) => `<button type="button" class="nav-btn ${state.tab === id ? 'selected' : ''}" data-action="${id}" title="${label}" ${state.tab === id ? 'aria-current="page"' : ''}>
-        ${icon(glyph, 19)}<span>${label}</span>${no[i] ? `<small>${no[i]}</small>` : ''}</button>`).join('')}
+      ${nav.map(({ id, label, icon: glyph }) => `<button type="button" class="nav-btn ${state.tab === id ? 'selected' : ''}" data-action="${id}" title="${label}" ${state.tab === id ? 'aria-current="page"' : ''}>
+        ${icon(glyph, 19)}<span>${label}</span>${counts[id] ? `<small>${counts[id]}</small>` : ''}</button>`).join('')}
     </nav>
     <div class="sidebar-bottom"><button class="nav-btn" type="button" data-action="help">${icon('book-open', 18)}<span>Руководство</span></button>
       ${state.demo ? '<span class="demo-label">Демопроект USP1</span>' : ''}</div>
@@ -491,9 +618,9 @@ function validateProject(project) {
 }
 
 function loadProject(project) {
-  Object.assign(state, validateProject(project), { dialog: null, search: '', filter: 'all', section: 'summary' });
+  Object.assign(state, validateProject(project), { dialog: null, search: '', filter: 'all', section: 'summary', reviewKey: '', reviewPick: null });
   analyzeMaterials();
-  navigate('sources', false);
+  navigate('overview', false);
 }
 
 async function loadDemo() {
@@ -588,7 +715,7 @@ async function aiRevise() {
 async function action(key) {
   if (['dismiss', 'close-dialog', 'help', 'all-findings'].includes(key) || !state.busy) {
     switch (key) {
-      case 'sources': case 'compounds': case 'markush': case 'draft':
+      case 'overview': case 'sources': case 'compounds': case 'review': case 'markush': case 'draft':
         if (state.tab === 'draft') {
           try { chosenLimits(); } catch (error) { showError(error); return; }
         }
@@ -596,6 +723,32 @@ async function action(key) {
         if (key === 'draft' && selected().length && !state.markush && selected().length <= 60 && state.options.scope !== 'list')
           await work('Готовим формулу и разделы заявки…', async () => ensureMarkush());
         break;
+      case 'show-scheme': {
+        const image = document.querySelector('.review-source-image')?.getAttribute('src');
+        if (image) { state.dialog = { type: 'scheme', image }; render(); }
+        break;
+      }
+      case 'share': state.dialog = { type: 'share' }; render(); break;
+      case 'copy-link': {
+        const input = document.querySelector('#share-url');
+        try {
+          await navigator.clipboard.writeText(input.value);
+          toast('Адрес скопирован');
+        } catch {
+          input.focus();
+          input.select();
+          announce('Адрес выделен для копирования.');
+        }
+        break;
+      }
+      case 'next-review': {
+        const open = reviewState().open;
+        state.reviewKey = nextReview(open, state.reviewKey || open[0]?.key)?.key ?? '';
+        state.reviewPick = null;
+        render();
+        document.querySelector('#review-title')?.focus();
+        break;
+      }
       case 'pick': document.querySelector('#file-picker').click(); break;
       case 'pick-project': document.querySelector('#project-picker').click(); break;
       case 'demo':
@@ -641,6 +794,22 @@ app.addEventListener('click', event => {
   if (!el || el.disabled) return;
   const attrs = el.dataset;
   if (attrs.action) action(attrs.action).catch(showError);
+  if (attrs.reviewOpen) {
+    state.reviewKey = attrs.reviewOpen;
+    state.reviewPick = null;
+    render();
+    document.querySelector('#review-title')?.focus();
+  }
+  if (attrs.reviewConfirm !== undefined || attrs.reviewReject !== undefined) {
+    const open = reviewState().open;
+    const link = open.find(item => item.key === state.reviewKey) ?? open[0];
+    const value = attrs.reviewConfirm !== undefined ? document.querySelector('#review-candidate').value : null;
+    const next = nextReview(open, link.key);
+    state.reviewKey = next?.key === link.key ? '' : next?.key ?? '';
+    state.reviewPick = null;
+    setDecision(link.key, value);
+    (document.querySelector('#review-title') ?? document.querySelector('#main-title'))?.focus();
+  }
   if (attrs.section) { state.section = attrs.section; render(); document.querySelector(`[data-section="${attrs.section}"]`)?.focus(); }
   if (attrs.remove !== undefined) {
     state.materials.splice(Number(attrs.remove), 1);
@@ -688,6 +857,15 @@ app.addEventListener('change', async ({ target }) => {
       validateProject(project);
       await rdkit;
       if (pendingMaterials()) { state.dialog = { type: 'confirm-project', project }; render(); } else loadProject(project);
+    }
+    if (target.id === 'review-candidate') {
+      const open = reviewState().open;
+      const link = open.find(item => item.key === state.reviewKey) ?? open[0];
+      if (link) {
+        state.reviewPick = { key: link.key, number: Number(target.value) };
+        render();
+        document.querySelector('#review-candidate')?.focus();
+      }
     }
     if (target.dataset.role !== undefined) {
       state.materials[Number(target.dataset.role)].role = target.value;
