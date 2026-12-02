@@ -430,3 +430,24 @@ dialog::backdrop { background: #172d58a0; }
   .drop-content { flex: 1 1 calc(100% - 60px); }
   .review-actions .btn { flex: 1 1 8rem; }
 }
+
+.page-title, .field-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.context-tip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; border: 1px solid #d5dfe5; border-radius: 20px; padding: 5px 10px;
+  background: #f7fafb; color: #355565; font-size: .82rem; font-weight: 720;
+}
+.context-tip:hover { background: #e8f1f5; }
+.field-title .context-tip { width: 34px; min-height: 34px; padding: 0; }
+.context-dialog { width: min(460px, calc(100vw - 24px)); }
+.context-dialog .dialog-heading { align-items: flex-start; }
+.context-steps { margin: 0; padding-left: 1.35rem; display: grid; gap: 10px; line-height: 1.5; }
+.context-steps li { padding-left: .2rem; }
+.context-steps li::marker { color: #355565; font-weight: 800; }
+
+@media (max-width: 700px) {
+  .context-tip, .field-title .context-tip { min-height: 44px; }
+  .field-title .context-tip { width: 44px; }
+  .context-dialog { position: fixed; inset: auto 0 max(12px, env(safe-area-inset-bottom)); margin: 0 auto; max-height: 80vh; max-height: 80dvh; }
+  .context-dialog .dialog-heading .icon-btn { width: 44px; height: 44px; }
+}

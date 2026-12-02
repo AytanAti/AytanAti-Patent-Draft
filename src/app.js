@@ -49,6 +49,54 @@ const title = () => state.options.title.trim() || (state.data?.usp ? caseTitle
 const button = (label, action, glyph, kind = 'secondary', disabled = false, extra = '') =>
   `<button class="btn ${kind}" type="button" data-action="${action}" ${disabled ? 'disabled' : ''} ${extra}>${glyph ? icon(glyph, 17) : ''}<span>${label}</span></button>`;
 
+const contextTips = {
+  sources: ['Как загрузить материалы', [
+    'Нажмите «Выбрать файлы». Для структур добавьте SDF, MOL или таблицу CSV/XLSX со столбцом SMILES.',
+    'Добавьте записки синтетика и биолога и таблицу активности, если они есть. После импорта проверьте роль файлов и содержимое через «Просмотр».',
+    'Когда появятся структуры, нажмите «Продолжить к проверке». Для пробного запуска выберите «Демо USP1».'
+  ]],
+  review: ['Как проверить связь', [
+    'Выберите пример в очереди. Сравните структуру соединения с исходной записью.',
+    'При необходимости выберите другой номер в поле «Структура из источника». Одного совпадения массы для подтверждения недостаточно.',
+    'Нажмите «Подтвердить», если связь верна, или «Отклонить», если связь ошибочна. «К следующей» оставляет текущую связь в очереди.'
+  ]],
+  compounds: ['Как выбрать соединения', [
+    'Найдите нужные соединения через поиск или фильтр.',
+    'Оставьте флажки в первом столбце у структур, которые должны войти в расчёт формулы и в перечень для выгрузки РФ.',
+    'После выбора нажмите «К формуле Маркуша».'
+  ]],
+  markush: ['Как построить формулу', [
+    'Нажмите «Построить формулу». Приложение ищет общий каркас выбранных соединений.',
+    'Для первого черновика выберите «Наблюдавшиеся сочетания» и проверьте заместители и покрытие. Расширенный вариант требует обоснования.',
+    'Нажмите «К черновику», чтобы перейти к тексту заявки.'
+  ]],
+  draft: ['Как скачать черновик', [
+    'В «Параметрах экспорта» выберите РФ или международный черновик.',
+    'Для РФ заполните индекс МПК, техническую задачу и результат. В редакторе откройте нужные разделы и проверьте замечания в блоке «Перед подачей».',
+    'Нажмите «Скачать комплект РФ» для трёх файлов Word или «Скачать DOCX» для международного черновика.'
+  ]],
+  ipc: ['Что указать в поле МПК', [
+    'Введите индекс Международной патентной классификации, соответствующий вашему изобретению.',
+    'Например, C07D 487/04 относится к материалам демо USP1. Для своего изобретения проверьте подходящий индекс.'
+  ]],
+  technical: ['Как заполнить задачу и результат', [
+    'В поле «Техническая задача» опишите, какую проблему решает изобретение.',
+    'В поле «Технический результат» укажите эффект, который подтверждается примерами или испытаниями. Оба поля добавляются в описание и реферат.'
+  ]]
+};
+
+function tipButton(key, label = '') {
+  return `<button class="context-tip" type="button" data-tip="${key}" aria-haspopup="dialog"
+    aria-label="${a(label ? label + ' ' + contextTips[key][0] : contextTips[key][0])}" ${state.busy ? 'disabled' : ''}>${icon('circle-help', 18)}${label ? `<span>${label}</span>` : ''}</button>`;
+}
+
+function closeDialog() {
+  const key = state.dialog?.type === 'tip' ? state.dialog.key : '';
+  state.dialog = null;
+  render();
+  if (key) document.querySelector(`[data-tip="${key}"]`)?.focus({ preventScroll: true });
+}
+
 function announce(text) {
   document.querySelector('#announcements').textContent = text;
 }
@@ -288,7 +336,7 @@ function findings(items, limit = Infinity) {
 }
 
 function pageHeading(heading, description, actions = '') {
-  return `<div class="page-heading"><div><h1 id="main-title" tabindex="-1">${heading}</h1><p>${description}</p></div><div class="page-actions">${actions}</div></div>`;
+  return `<div class="page-heading"><div><div class="page-title"><h1 id="main-title" tabindex="-1">${heading}</h1>${tipButton(state.tab, 'Что делать?')}</div><p>${description}</p></div><div class="page-actions">${actions}</div></div>`;
 }
 
 function empty(message, action = 'sources', label = 'К загрузке') {
@@ -452,11 +500,11 @@ function renderDraft() {
           <select id="export-profile"><option value="ru" ${russian ? 'selected' : ''}>РФ · комплект DOCX в ZIP</option>
             <option value="pct" ${!russian ? 'selected' : ''}>Международный черновик · DOCX</option></select>
         </label>
-        ${russian ? `<label class="filing-field" for="export-ipc">Индекс МПК
-          <input id="export-ipc" data-filing="ipc" maxlength="160" placeholder="Например, C07D 487/04" value="${a(opts.ipc)}"></label>
-          <label class="filing-field" for="export-problem">Техническая задача
+        ${russian ? `<div class="filing-field"><div class="field-title"><label for="export-ipc">Индекс МПК</label>${tipButton('ipc')}</div>
+          <input id="export-ipc" data-filing="ipc" maxlength="160" placeholder="Например, C07D 487/04" value="${a(opts.ipc)}"></div>
+          <div class="filing-field"><div class="field-title"><label for="export-problem">Техническая задача</label>${tipButton('technical')}</div>
             <textarea id="export-problem" data-filing="technicalProblem" rows="2" maxlength="1000">${e(opts.technicalProblem)}</textarea>
-          </label>
+          </div>
           <label class="filing-field" for="export-result">Технический результат
             <textarea id="export-result" data-filing="technicalResult" rows="3" maxlength="2000">${e(opts.technicalResult)}</textarea>
           </label>
@@ -501,7 +549,11 @@ function renderDialog() {
   if (!info) return '';
   let heading;
   let content;
-  if (info.type === 'findings') {
+  if (info.type === 'tip') {
+    const [label, steps] = contextTips[info.key];
+    heading = e(label);
+    content = `<ol class="context-steps">${steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`;
+  } else if (info.type === 'findings') {
     heading = 'Замечания по проекту'; content = findings(state.data?.findings ?? []);
   } else if (info.type === 'guide') {
     heading = 'Как пользоваться';
@@ -559,7 +611,7 @@ function renderDialog() {
       ${results.length ? `<h3>Результаты</h3><ul class="results-list">${results.map(result => `<li><strong>${e(result.assay)} · ${e(result.raw)}</strong>
         <span>${e(result.source)} · ${e(result.locator)}${result.provisional ? ' · предварительно' : ''}</span></li>`).join('')}</ul>` : ''}`;
   }
-  return `<dialog id="dialog" aria-labelledby="dialog-heading"><div class="dialog-inner"><div class="dialog-heading"><h2 id="dialog-heading">${heading}</h2>
+  return `<dialog id="dialog" ${info.type === 'tip' ? 'class="context-dialog"' : ''} aria-labelledby="dialog-heading"><div class="dialog-inner"><div class="dialog-heading"><h2 id="dialog-heading">${heading}</h2>
     <button class="icon-btn" type="button" data-action="close-dialog" aria-label="Закрыть">${icon('x', 22)}</button></div>${content}</div></dialog>`;
 }
 
@@ -860,7 +912,7 @@ async function action(key) {
         break;
       }
       case 'dismiss': state.error = ''; render(); break;
-      case 'close-dialog': state.dialog = null; render(); break;
+      case 'close-dialog': closeDialog(); break;
       case 'help': state.dialog = { type: 'guide' }; render(); break;
       case 'all-findings': state.dialog = { type: 'findings' }; render(); break;
       case 'build-markush':
@@ -893,9 +945,18 @@ async function action(key) {
 }
 
 app.addEventListener('click', event => {
+  if (event.target.matches('dialog.context-dialog')) {
+    closeDialog();
+    return;
+  }
   const el = event.target.closest('button');
   if (!el || el.disabled) return;
   const attrs = el.dataset;
+  if (attrs.tip && Object.hasOwn(contextTips, attrs.tip)) {
+    state.dialog = { type: 'tip', key: attrs.tip };
+    render();
+    return;
+  }
   if (attrs.action) action(attrs.action).catch(showError);
   if (attrs.reviewOpen) {
     state.reviewKey = attrs.reviewOpen;
@@ -999,7 +1060,7 @@ app.addEventListener('change', async ({ target }) => {
 });
 
 app.addEventListener('cancel', event => {
-  if (event.target.id === 'dialog') { event.preventDefault(); state.dialog = null; render(); }
+  if (event.target.id === 'dialog') { event.preventDefault(); closeDialog(); }
 }, true);
 
 app.addEventListener('dragover', event => {
