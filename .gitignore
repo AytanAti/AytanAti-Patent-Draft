@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+## Patent Workbench
+node_modules/
+*.local
+*.tgz
+*.tar.gz
+demo-output/
+case-output/

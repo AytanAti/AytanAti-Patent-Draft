@@ -1,0 +1,291 @@
+{
+  "format": "patent-workbench",
+  "version": 1,
+  "demo": true,
+  "materials": [
+    {
+      "name": "Структуры серии USP1 · 15 записей",
+      "role": "structures",
+      "input": {
+        "structures": [
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cc2c(cn1)cnn2Cc1ccc(-n2nc(C(F)(F)F)cc2C)cc1",
+            "record": 1
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cn2c(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)ncc2cn1",
+            "record": 2
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cnc2cnn(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)c2n1",
+            "record": 3
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cc2c(cnn2Cc2ccc(-n3nc(C(F)(F)F)cc3C)cc2)nn1",
+            "record": 4
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cn2c(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)nnc2cn1",
+            "record": 5
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cnc2cnc(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)n2c1",
+            "record": 6
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2c(=O)n(C)n(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)c2n1",
+            "record": 7
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2oc(=O)n(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)c2n1",
+            "record": 8
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2[nH]c(=S)n(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)c2n1",
+            "record": 9
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2cnn(CC34C5C6C3C3C4C5C63n3nc(C(F)(F)F)cc3C)c2n1",
+            "record": 10
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2cnn(CC34C5C6C3C3C4C5C63c3nc(C(F)(F)F)cn3C(C)C)c2n1",
+            "record": 11
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1cc2c(cn1)cnn2Cc1ccc(-n2nc(C(F)(F)F)cc2C)nc1",
+            "record": 12
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2cnc(Cc3ccc(-n4nc(C(F)(F)F)cc4C)cc3)n2n1",
+            "record": 13
+          },
+          {
+            "smiles": "COc1ncnc(C2CC2)c1-c1ncc2cnc(Cc3ccc(-c4nc(C(F)(F)F)cn4C(C)C)cc3)n2n1",
+            "record": 14
+          },
+          {
+            "smiles": "CCn1cc(C(F)(F)F)nc1C12C3C4C1C1C2C3C41Cn1ncc2cnc(-c3c(OC)ncnc3C3CC3)nc21",
+            "record": 15
+          }
+        ],
+        "demo": true
+      }
+    },
+    {
+      "name": "Примеры B8–B19 · WO 2023/083285 A1",
+      "role": "chemistry",
+      "input": {
+        "text": "Соединение 1\nСинтез и характеризация описаны в примере B8 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 506.2. Метод A.\n\nСоединение 2\nСинтез и характеризация описаны в примере B9 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 506.2. Метод A.\n\nСоединение 3\nСинтез и характеризация описаны в примере B10 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 507.2. Метод A.\n\nСоединение 4\nСинтез и характеризация описаны в примере B11 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 507.2. Метод A.\n\nСоединение 5\nСинтез и характеризация описаны в примере B12 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 507.2. Метод A.\n\nСоединение 6\nСинтез и характеризация описаны в примере B13 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 506.2. Метод A.\n\nСоединение 7\nСинтез и характеризация описаны в примере B14 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 537.2. Метод A.\n\nСоединение 8\nСинтез и характеризация описаны в примере B15 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 524.2. Метод B.\n\nСоединение 9\nСинтез и характеризация описаны в примере B16 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 539.2. Метод A.\n\nСоединение 10\nСинтез и характеризация описаны в примере B17 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 533.3. Метод A.\n\nСоединение 11\nСинтез и характеризация описаны в примере B18 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 561.3. Метод A.\n\nСоединение 12\nСинтез и характеризация описаны в примере B19 международной публикации WO 2023/083285 A1. Приведено аналитическое значение для конечного продукта.\nLC–MS: [M+H]⁺ 507.3. Метод A."
+      }
+    },
+    {
+      "name": "Биологические испытания A1–A3 · WO 2023/083285 A1",
+      "role": "biology",
+      "input": {
+        "text": "Пример A1. В публикации описано ферментативное измерение ингибирования USP1/UAF1 по изменению скорости флуоресцентного сигнала. В качестве референса указан ML-323 (WO 2023/083285 A1, [0251]–[0252]).\nПримеры A2–A3. Клеточное испытание проведено на линии MDA-MB-436. В препаративной части описано пассирование при субконфлюэнтности. Жизнеспособность оценивали люминесцентным методом CellTiter-Glo (WO 2023/083285 A1, [0253]–[0256])."
+      }
+    },
+    {
+      "name": "Таблица 2 · WO 2023/083285 A1",
+      "role": "reference",
+      "input": {
+        "patent": {
+          "id": "WO2023083285A1",
+          "isUspExample": true,
+          "activity": [
+            {
+              "id": "1",
+              "assay": "USP1/UAF1",
+              "category": "A",
+              "raw": "A",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "1",
+              "assay": "MDA-MB-436",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "2",
+              "assay": "USP1/UAF1",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "2",
+              "assay": "MDA-MB-436",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "3",
+              "assay": "USP1/UAF1",
+              "category": "C",
+              "raw": "C",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "3",
+              "assay": "MDA-MB-436",
+              "category": "C",
+              "raw": "C",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "4",
+              "assay": "USP1/UAF1",
+              "category": "C",
+              "raw": "C",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "5",
+              "assay": "USP1/UAF1",
+              "category": "C",
+              "raw": "C",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "5",
+              "assay": "MDA-MB-436",
+              "category": "D",
+              "raw": "D",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "6",
+              "assay": "USP1/UAF1",
+              "category": "D",
+              "raw": "D",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "7",
+              "assay": "USP1/UAF1",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "7",
+              "assay": "MDA-MB-436",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 97",
+              "reference": true
+            },
+            {
+              "id": "8",
+              "assay": "USP1/UAF1",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "8",
+              "assay": "MDA-MB-436",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "9",
+              "assay": "USP1/UAF1",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "9",
+              "assay": "MDA-MB-436",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "10",
+              "assay": "USP1/UAF1",
+              "category": "A",
+              "raw": "A",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "10",
+              "assay": "MDA-MB-436",
+              "category": "A",
+              "raw": "A",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "11",
+              "assay": "USP1/UAF1",
+              "category": "A",
+              "raw": "A",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "11",
+              "assay": "MDA-MB-436",
+              "category": "A",
+              "raw": "A",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            },
+            {
+              "id": "12",
+              "assay": "USP1/UAF1",
+              "category": "B",
+              "raw": "B",
+              "source": "WO 2023/083285 A1",
+              "locator": "таблица 2, стр. PDF 98",
+              "reference": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

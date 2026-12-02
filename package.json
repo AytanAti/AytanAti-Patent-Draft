@@ -1,0 +1,24 @@
+{
+  "name": "patent-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "test": "node --test",
+    "demo": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@rdkit/rdkit": "^2025.3.4-1.0.0",
+    "@xmldom/xmldom": "^0.9.9",
+    "docx": "^9.5.1",
+    "fflate": "^0.8.2",
+    "lucide": "^0.563.0",
+    "pdfjs-dist": "^5.4.624"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "vite": "^7.3.1"
+  }
+}
