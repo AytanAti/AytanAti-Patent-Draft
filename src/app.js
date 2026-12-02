@@ -6,7 +6,7 @@ import { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, 
 import { activityGrid, analyze, caseTitle, defaultLimits, roleNames, validateLimits } from './analysis.js';
 import { buildMarkush } from './chemistry.js';
 import { editorSections, evidenceJson, exportCsv, exportSectionNames, makeDocx, makeRussianPackage, russianAbstractLength,
-  russianAbstractTarget, russianApplicationForm, russianChecks, russianRules, scopeNames } from './draft.js';
+  russianAbstractTarget, russianApplicationForm, russianChecks, russianFiling, russianRules, scopeNames } from './draft.js';
 import { ingestSource, sourceFacts } from './ingest.js';
 import { readPdf } from './pdf.js';
 import { nextReview, reviewProgress } from './review.js';
@@ -71,16 +71,16 @@ const contextTips = {
     'Нажмите «К черновику», чтобы перейти к тексту заявки.'
   ]],
   draft: ['Как скачать черновик', [
-    'В «Параметрах экспорта» выберите РФ или международный черновик.',
-    'Для РФ заполните индекс МПК, техническую задачу и результат. В редакторе откройте нужные разделы и проверьте замечания в блоке «Перед подачей».',
-    'Нажмите «Скачать комплект РФ» для трёх файлов Word или «Скачать DOCX» для международного черновика.'
+    'В блоке «Выгрузка» выберите национальную заявку РФ или международный черновик.',
+    'Для РФ заполните данные заявки и проверьте описание, формулу и реферат. Замечания собраны в блоке «Перед подачей в Роспатент».',
+    'Нажмите «Скачать 3 DOCX (ZIP)» и распакуйте архив. Заполните заявление на официальном бланке. Для международного черновика нажмите «Скачать DOCX».'
   ]],
   ipc: ['Что указать в поле МПК', [
-    'Введите индекс Международной патентной классификации, соответствующий вашему изобретению.',
+    'Укажите один или несколько индексов действующей Международной патентной классификации. Они появятся справа вверху первого листа описания.',
     'Например, C07D 487/04 относится к материалам демо USP1. Для своего изобретения проверьте подходящий индекс.'
   ]],
-  technical: ['Как заполнить задачу и результат', [
-    'В поле «Техническая задача» опишите, какую проблему решает изобретение.',
+  technical: ['Как заполнить проблему и результат', [
+    'В поле «Техническая проблема» опишите, какую проблему решает изобретение.',
     'В поле «Технический результат» укажите эффект, который подтверждается примерами или испытаниями. Оба поля добавляются в описание и реферат.'
   ]]
 };
@@ -471,22 +471,25 @@ function renderDraft() {
   const names = exportSectionNames(opts.profile);
   const header = pageHeading('Черновик заявки', 'Проверьте формулировки и экспортируйте редактируемый документ.',
     button('Сохранить проект', 'save-project', 'folder-open', 'secondary', !pendingMaterials()) +
-    button(russian ? 'Скачать комплект РФ' : 'Скачать DOCX', 'docx', 'arrow-down-to-line', 'primary', !hasData || !!state.busy));
+    button(russian ? 'Скачать 3 DOCX (ZIP)' : 'Скачать DOCX', 'docx', 'arrow-down-to-line', 'primary', !hasData || !!state.busy));
   if (!hasData) return header + empty('Добавьте структуры, чтобы сформировать черновик.');
+  const hasMeasurements = state.data.results.some(result => Number.isFinite(result.nm));
+  const hasUnclassifiedResults = state.data.results.some(result => !result.category);
   const sections = editorSections(state.data, draftModel(), opts);
   const enabled = Object.keys(names).filter(key => russian || opts.optional || !['technical','background'].includes(key));
   const section = enabled.includes(state.section) ? state.section : 'summary';
   const [heading, subheading] = names[section];
   return header + `<div class="draft-grid">
     <section class="panel editor">
-      <div class="draft-title"><label for="draft-title">Название заявки</label><input id="draft-title" value="${a(title())}" maxlength="260"></div>
+      <div class="draft-title"><label for="draft-title">Название изобретения</label><input id="draft-title" value="${a(title())}" maxlength="260"></div>
       <div class="editor-tabs" role="group" aria-label="Разделы заявки">${enabled.map(key =>
         `<button class="${section === key ? 'selected' : ''}" type="button" aria-pressed="${section === key}" data-section="${key}">${e(names[key][0])}</button>`).join('')}</div>
       <div class="editor-body"><h2>${heading}</h2>${subheading ? `<p>${subheading}</p>` : ''}
         <label class="sr-only" for="section-text">Текст раздела ${heading}</label>
         <textarea id="section-text" data-edit="${section}" rows="10">${e(sections[section])}</textarea>
         ${russian && section === 'claims' ? '<p class="editor-note">На месте маркера [СТРУКТУРНЫЕ ФОРМУЛЫ] появятся изображения выбранных соединений. Для своей формулы можно заменить текст целиком.</p>' : ''}
-        ${russian && section === 'abstract' ? `<p id="abstract-counter" class="editor-note">${russianAbstractLength(title(), sections.abstract, opts)} знаков · ориентир ${russianAbstractTarget}</p>` : ''}
+        ${russian && section === 'abstract' ? `<p class="editor-note">Укажите существенные признаки из независимого пункта формулы. Техническая проблема и результат добавятся из данных заявки.</p>
+          <p id="abstract-counter" class="editor-note">${russianAbstractLength(title(), sections.abstract, opts)} знаков · ориентир ${russianAbstractTarget}</p>` : ''}
         ${section === 'examples' ? `<p class="editor-note">К этому тексту при экспорте добавятся структуры, синтетические и биологические примеры и таблица результатов.</p>` : ''}
         ${section === 'detailed' && state.markush?.kind === 'core' && opts.scope !== 'list' ?
           `<p class="editor-note">При экспорте добавятся формула (I), заместители и наблюдавшиеся сочетания.</p>` : ''}
@@ -495,36 +498,46 @@ function renderDraft() {
       </div>
     </section>
     <div class="draft-aside">
-      <section class="panel settings">${panelHeading('Параметры экспорта', '', 'file-text')}
-        <label class="filing-field" for="export-profile">Формат
-          <select id="export-profile"><option value="ru" ${russian ? 'selected' : ''}>РФ · комплект DOCX в ZIP</option>
+      <section class="panel settings">${panelHeading('Выгрузка', '', 'file-text')}
+        <label class="filing-field" for="export-profile">Вид черновика
+          <select id="export-profile"><option value="ru" ${russian ? 'selected' : ''}>Национальная заявка РФ · 3 DOCX</option>
             <option value="pct" ${!russian ? 'selected' : ''}>Международный черновик · DOCX</option></select>
         </label>
-        ${russian ? `<div class="filing-field"><div class="field-title"><label for="export-ipc">Индекс МПК</label>${tipButton('ipc')}</div>
+        ${russian ? `<ul class="export-files"><li>Описание изобретения</li><li>Формула изобретения</li><li>Реферат</li></ul>
+          <p class="filing-links"><a href="${russianRules}" target="_blank" rel="noopener">Оформление по приказу № 107</a></p>` : `
+          <p class="export-note">Рабочий документ по структуре кейса для дальнейшей подготовки международной заявки.</p>
+          <label class="toggle"><input id="toggle-optional" type="checkbox" ${opts.optional ? 'checked' : ''}>Technical Field и Background</label>
+          <label class="toggle"><input id="toggle-audit" type="checkbox" ${opts.audit ? 'checked' : ''}>Источники и журнал проверки</label>`}
+        <div class="settings-meta"><strong>Формула изобретения</strong><span>${russian ? 'По умолчанию содержит структурные формулы выбранных соединений.' : e(scopeNames[state.markush?.kind === 'core' ? opts.scope : 'list'])}</span></div>
+      </section>
+      ${russian ? `<section class="panel settings">${panelHeading('Данные заявки РФ', '', 'file-text')}
+        <div class="filing-field"><div class="field-title"><label for="export-ipc">Индекс или индексы МПК</label>${tipButton('ipc')}</div>
           <input id="export-ipc" data-filing="ipc" maxlength="160" placeholder="Например, C07D 487/04" value="${a(opts.ipc)}"></div>
-          <div class="filing-field"><div class="field-title"><label for="export-problem">Техническая задача</label>${tipButton('technical')}</div>
+          <div class="filing-field"><div class="field-title"><label for="export-problem">Техническая проблема</label>${tipButton('technical')}</div>
             <textarea id="export-problem" data-filing="technicalProblem" rows="2" maxlength="1000">${e(opts.technicalProblem)}</textarea>
           </div>
           <label class="filing-field" for="export-result">Технический результат
             <textarea id="export-result" data-filing="technicalResult" rows="3" maxlength="2000">${e(opts.technicalResult)}</textarea>
-          </label>
-          <p class="filing-links"><a href="${russianRules}" target="_blank" rel="noopener">Требования к заявке</a> ·
-            <a href="${russianApplicationForm}" target="_blank" rel="noopener">Бланк заявления</a></p>` : ''}
-        <fieldset><legend>Границы IC₅₀, нМ</legend>
+          </label></section>` : ''}
+      ${russian ? `<section class="panel export-check">${panelHeading('Перед подачей в Роспатент', '', 'clipboard-check')}
+        <div id="russian-checks">${russianCheckList()}</div>
+        <p class="export-note">Заполните заявление отдельно. Распакуйте ZIP и приложите документы по отдельности. При необходимости добавьте чертежи и другие материалы.</p>
+        <p class="filing-links"><a href="${russianApplicationForm}" target="_blank" rel="noopener">Бланк заявления</a> ·
+          <a href="${russianFiling}" target="_blank" rel="noopener">Как подать заявку</a></p>
+      </section>` : ''}
+      ${state.data.results.length ? `<section class="panel settings">${panelHeading('Таблица активности', '', 'file-spreadsheet')}
+        ${hasMeasurements ? `<fieldset><legend>Пороги категорий IC₅₀, нМ</legend>
           <div class="limits">${['a','b','c'].map(key => `<label>${key.toUpperCase()} ≤
             <input id="limit-${key}" type="number" step="any" min="0.000001" value="${a(opts.limits[key])}" data-limit="${key}"></label>`).join('')}</div>
-          <p>Категория D выше последней границы. Категории из источников сохраняются.</p>
-        </fieldset>
-        ${russian ? '' : `<label class="toggle"><input id="toggle-optional" type="checkbox" ${opts.optional ? 'checked' : ''}>Technical Field и Background</label>
-        <label class="toggle"><input id="toggle-audit" type="checkbox" ${opts.audit ? 'checked' : ''}>Источники и журнал проверки</label>`}
-        <label class="toggle"><input id="toggle-showRaw" type="checkbox" ${opts.showRaw ? 'checked' : ''}>Исходные значения IC₅₀</label>
-        <div class="settings-meta"><strong>Охват заявки</strong><span>${russian ? 'Структурные формулы выбранных соединений' : e(scopeNames[state.markush?.kind === 'core' ? opts.scope : 'list'])}</span></div>
-        <button class="text-btn" type="button" data-action="evidence">${icon('arrow-down-to-line', 15)} Выгрузить данные проверки</button>
-      </section>
-      ${russian ? `<section class="panel export-check">${panelHeading('Перед подачей', 'Комплект выгружается как редактируемый черновик.', 'clipboard-check')}
-        <div id="russian-checks">${russianCheckList()}</div>
+          <p>Пороги применяются к численным измерениям. Категория D соответствует значениям выше последней границы.</p>
+        </fieldset>` : ''}
+        ${hasUnclassifiedResults ? `<label class="toggle"><input id="toggle-showRaw" type="checkbox" ${opts.showRaw ? 'checked' : ''}>Добавить значения IC₅₀ к категориям</label>` : ''}
+        <p class="export-note">Категории, указанные в источниках, переносятся без пересчёта.</p>
       </section>` : ''}
-      ${state.data.findings.length ? `<section class="panel export-check">${panelHeading('Перед экспортом', '', 'clipboard-check')}${findings(state.data.findings, 3)}</section>` : ''}
+      <section class="panel export-check">${panelHeading('Проверка исходных данных', '', 'clipboard-check')}
+        ${findings(state.data.findings, 3)}
+        <button class="text-btn" type="button" data-action="evidence">${icon('arrow-down-to-line', 15)} Скачать журнал проверки (JSON)</button>
+      </section>
     </div>
   </div>`;
 }

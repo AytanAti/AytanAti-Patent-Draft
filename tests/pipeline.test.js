@@ -73,5 +73,7 @@ test('USP1 demo preserves unreported values, coverage, audit and valid DOCX', as
   const xml = strFromU8(zip['word/document.xml']);
   for (const section of ['Technical Field', 'Background', 'Summary', 'Detailed Description', 'Examples', 'Claims', 'Проверяемая правка.', 'Происхождение результатов'])
     assert.ok(xml.includes(section));
+  assert.match(xml, /Категории, указанные в источниках, сохранены без пересчёта/);
+  assert.doesNotMatch(xml, /Границы для численных измерений/);
   assert.equal(Object.keys(zip).filter(name => /^word\/media\/.*\.png$/.test(name)).length, 16);
 });

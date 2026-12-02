@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DOMParser } from '@xmldom/xmldom';
 import { strFromU8, unzipSync } from 'fflate';
 import { Resvg } from '@resvg/resvg-js';
 import { defaultLimits } from '../src/analysis.js';
@@ -33,7 +34,11 @@ test('exports three Russian DOCX with A4, margins, line spacing and page numberi
     assert.match(strFromU8(documents[index]['word/header1.xml']), /\bPAGE\b/);
     assert.doesNotMatch(document, /PATENT WORKBENCH|Проект международной|Приложение · Источники|СТРУКТУРНЫЕ ФОРМУЛЫ/);
   }
-  assert.match(body[0], /МПК C07D 487\/04/);
+  const description = new DOMParser().parseFromString(body[0], 'application/xml');
+  const firstParagraph = description.getElementsByTagName('w:p')[0];
+  assert.equal(firstParagraph.textContent, 'МПК C07D 487/04');
+  assert.equal(firstParagraph.getElementsByTagName('w:jc')[0].getAttribute('w:val'), 'right');
+  for (const document of body.slice(1)) assert.doesNotMatch(document, /МПК C07D 487\/04/);
   assert.match(body[0], /Раскрытие сущности изобретения/);
   assert.match(body[0], /Осуществление изобретения/);
   assert.match(body[0], /получение соединений/);
@@ -49,5 +54,5 @@ test('flags missing Russian filing details and keeps international edits separat
   assert.doesNotMatch(sections.summary, /PCT edit/);
   assert.equal(editorSections(analysis, null, { ...incomplete, profile: 'pct' }).summary, 'PCT edit');
   const issues = russianChecks(analysis, null, incomplete);
-  for (const item of [/МПК/, /задачу/, /результат/, /1000/]) assert.ok(issues.some(issue => item.test(issue)));
+  for (const item of [/МПК/, /проблему/, /результат/, /1000/]) assert.ok(issues.some(issue => item.test(issue)));
 });

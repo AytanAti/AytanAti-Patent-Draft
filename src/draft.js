@@ -5,6 +5,7 @@ import { activityGrid, assayNames, caseTitle } from './analysis.js';
 
 export const russianRules = 'https://www.consultant.ru/document/cons_doc_LAW_445029/a0c057d5391f511cec652a087dc70202e205288c/';
 export const russianApplicationForm = 'https://rospatent.gov.ru/ru/documentforms/zayavlenie-o-vydache-patenta-rossiyskoy-federacii-na-izobretenie';
+export const russianFiling = 'https://rospatent.gov.ru/ru/stateservices/gosudarstvennaya-registraciya-izobreteniya-i-vydacha-patenta-na-izobretenie-ego-dublikata';
 export const russianAbstractTarget = 1000;
 const structureMarker = '[СТРУКТУРНЫЕ ФОРМУЛЫ]';
 const defaultTitle = analysis => analysis.usp ? caseTitle : 'Биологически активные низкомолекулярные соединения';
@@ -98,7 +99,7 @@ export function russianChecks(analysis, markush, options) {
   if (!/^[А-Яа-яЁёA-Za-z0-9 -]+$/.test(title)) issues.push('Проверьте специальные знаки в названии изобретения.');
   if (['technical', 'summary', 'detailed'].some(key => !sections[key].trim())) issues.push('Заполните все обязательные разделы описания.');
   if (!sections.background.trim()) issues.push('Добавьте сведения об уровне техники и источники.');
-  if (!options.technicalProblem?.trim()) issues.push('Укажите техническую задачу для описания и реферата.');
+  if (!options.technicalProblem?.trim()) issues.push('Укажите техническую проблему для описания и реферата.');
   if (!options.technicalResult?.trim()) issues.push('Укажите подтверждённый технический результат. Он будет добавлен в описание и реферат.');
   if (!sections.abstract.trim()) issues.push('Заполните текст реферата.');
   if (russianAbstractLength(title, sections.abstract, options) > russianAbstractTarget) issues.push('Проверьте объём реферата относительно ориентира в 1000 печатных знаков.');
@@ -113,7 +114,7 @@ export function russianChecks(analysis, markush, options) {
 
 function technicalStatements(options) {
   return [
-    ['Техническая задача', options.technicalProblem],
+    ['Техническая проблема', options.technicalProblem],
     ['Технический результат', options.technicalResult]
   ].filter(([, value]) => value?.trim()).map(([label, value]) => `${label}: ${quote(value).replace(/[.]+$/, '')}.`);
 }
@@ -209,7 +210,7 @@ async function createDraftDocument(analysis, markush, options, rasterize, kind) 
       P(`Структур: ${analysis.molecules.length}. Синтетических примеров: ${analysis.links.length}. Предварительных привязок: ${analysis.pending}.`)
     );
   } else if (kind === 'description') {
-    if (options.ipc?.trim()) children.push(P(`МПК ${quote(options.ipc)}`));
+    if (options.ipc?.trim()) children.push(P(`МПК ${quote(options.ipc)}`, { alignment: AlignmentType.RIGHT }));
     children.push(P('Описание изобретения', { alignment: AlignmentType.CENTER, keepNext: true }), H(title));
   } else {
     children.push(H(kind === 'claims' ? 'Формула изобретения' : 'Реферат'));
@@ -280,16 +281,20 @@ async function createDraftDocument(analysis, markush, options, rasterize, kind) 
       }
       if (analysis.assayList.length) {
         const { a, b, c } = options.limits;
+        const hasMeasurements = analysis.results.some(result => Number.isFinite(result.nm));
         children.push(H('Результаты испытаний', HeadingLevel.HEADING_2),
           ...(russian ? [
             P('Результаты испытаний приведены в таблице ' + (drawCore ? '3.' : '1.')),
-            ...(analysis.results.some(result => Number.isFinite(result.nm)) ? [
+            ...(hasMeasurements ? [
               P(`Для численных измерений IC₅₀ в нМ категория A соответствует значениям не более ${a}, категория B — более ${a} и не более ${b}, категория C — более ${b} и не более ${c}, категория D — более ${c}.`)
             ] : []),
             ...analysis.references.filter(ref => ref.activity?.length && analysis.results.some(result => result.source === ref.source && result.reference))
-              .map(ref => P(`Категории опубликованных результатов приведены по источнику ${ref.id}.`)),
+              .map(ref => P(`Категории опубликованных результатов приведены по шкале источника ${ref.id}.`)),
             caption(`Таблица ${drawCore ? 3 : 1}. Активность соединений`)
-          ] : [P(`Границы для численных измерений, IC₅₀ (нМ): A ≤ ${a}; ${a} < B ≤ ${b}; ${b} < C ≤ ${c}; D > ${c}. Категории из источников сохранены как опубликованы.`)]),
+          ] : [
+            ...(hasMeasurements ? [P(`Границы для численных измерений, IC₅₀ (нМ): A ≤ ${a}; ${a} < B ≤ ${b}; ${b} < C ≤ ${c}; D > ${c}.`)] : []),
+            ...(analysis.results.some(result => result.category) ? [P('Категории, указанные в источниках, сохранены без пересчёта.')] : [])
+          ]),
           table(['№', ...analysis.assayList], activityGrid(analysis, options.limits).map(row =>
             [row.molecule.number, ...analysis.assayList.map(assay => gradeText(row.assays[assay], options.showRaw, russian))])),
           P('† Результат связан по предварительному соответствию. «Нет данных» обозначает пропуск в загруженных материалах.'));
