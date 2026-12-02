@@ -1,7 +1,7 @@
-:root{color:#17243b;background:#f3f5f1;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+:root{color:#17243b;background:#eff0f2;font:16px/1.6 "Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0}
-header{background:#fff;border-bottom:1px solid #dce2d8}
+header{background:#fff;border-bottom:1px solid #dce0e5}
 header div,main{max-width:980px;margin:auto;padding:17px 22px}
 header div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header img{width:34px;height:34px}
@@ -13,14 +13,14 @@ h2{font-size:1.3rem;margin:1.25em 0 .55em}
 h3{font-size:1.05rem}
 p,li{color:#344866}
 li+li{margin-top:.45em}
-a{color:#39582d;font-weight:650}
+a{color:#315563;font-weight:650}
 a:focus-visible{outline:2px solid #436cf3;outline-offset:3px}
-.card{background:#fff;border:1px solid #dce2d8;border-radius:12px;padding:12px 19px;margin-top:14px}
+.card{background:#fff;border:1px solid #dce0e5;border-radius:12px;padding:12px 19px;margin-top:14px}
 .lead{font-size:1.04rem;max-width:720px}
 .scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:.92rem;background:#fff}
-th,td{text-align:left;vertical-align:top;padding:9px 10px;border:1px solid #dce2d8}
-th{background:#eef3e8;color:#27476f}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border:1px solid #dce0e5}
+th{background:#eef2f5;color:#27476f}
 code,pre{font: .85rem/1.6 Consolas, monospace;background:#edf2fa;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}
 pre{overflow:auto;padding:10px;overflow-wrap:normal}
 .links{display:flex;flex-wrap:wrap;gap:10px 19px;padding:0;list-style:none}

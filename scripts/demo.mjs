@@ -6,7 +6,7 @@ import { analyze, caseTitle, defaultLimits } from '../src/analysis.js';
 import { buildMarkush } from '../src/chemistry.js';
 import { evidenceJson, exportCsv, makeDocx } from '../src/draft.js';
 import { readPdf } from '../src/pdf.js';
-import { inferredRole, parseMaterial, patentReference } from '../src/sources.js';
+import { ingestSource } from '../src/ingest.js';
 
 const argumentsList = process.argv.slice(2);
 const destination = argumentsList.shift() || './demo-output';
@@ -15,17 +15,12 @@ let materials;
 if (argumentsList.length) {
   materials = [];
   for (const path of argumentsList) {
-    const name = basename(path);
-    const bytes = new Uint8Array(await readFile(path));
-    let input;
-    if (path.toLowerCase().endsWith('.pdf')) {
+    const file = new File([await readFile(path)], basename(path));
+    const { status, source } = await ingestSource(file, materials, async bytes => {
       const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      const reference = patentReference(await readPdf(pdfjs, bytes), name);
-      input = reference.id ? { text: reference.text, patent: reference } : { text: reference.text };
-    } else {
-      input = parseMaterial(name, bytes);
-    }
-    materials.push({ name, size: bytes.length, input, role: inferredRole(name, input) });
+      return readPdf(pdfjs, bytes);
+    });
+    if (status === 'added') materials.push(source);
   }
 } else {
   materials = JSON.parse(await readFile(new URL('../public/usp1-demo.json', import.meta.url))).materials;

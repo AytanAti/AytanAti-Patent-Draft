@@ -1,41 +1,41 @@
 import initRdkit from '@rdkit/rdkit';
 import wasmUrl from '@rdkit/rdkit/dist/RDKit_minimal.wasm?url';
 import { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, ClipboardCheck,
-  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, LayoutGrid, Link2, ListFilter, LockKeyhole, Plus, Search, Share2,
-  ShieldCheck, Sparkles, Upload, X, createIcons } from 'lucide/dist/esm/lucide/src/lucide.js';
+  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, Link2, ListFilter, LockKeyhole, Search, Share2,
+  Sparkles, Upload, X, createIcons } from 'lucide/dist/esm/lucide/src/lucide.js';
 import { activityGrid, analyze, caseTitle, defaultLimits, roleNames, validateLimits } from './analysis.js';
 import { buildMarkush } from './chemistry.js';
 import { draftSections, evidenceJson, exportCsv, makeDocx, scopeNames, sectionNames } from './draft.js';
-import { inferredRole, parseMaterial, patentReference } from './sources.js';
+import { ingestSource, sourceFacts } from './ingest.js';
 import { readPdf } from './pdf.js';
 import { nextReview, reviewProgress } from './review.js';
 import '@fontsource-variable/manrope';
 import './style.css';
 
 const icons = { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, ClipboardCheck,
-  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, LayoutGrid, Link2, ListFilter, LockKeyhole, Plus, Search, Share2, ShieldCheck, Sparkles, Upload, X };
+  File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, Link2, ListFilter, LockKeyhole, Search, Share2, Sparkles, Upload, X };
 const icon = (name, size = 18) => `<i data-lucide="${name}" width="${size}" height="${size}" aria-hidden="true"></i>`;
 const e = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const a = row => e(row);
 const short = (text, max) => text.length > max ? text.slice(0, max - 1) + '…' : text;
 const ru = new Intl.NumberFormat('ru-RU');
 const app = document.querySelector('#app');
-const rdkit = initRdkit({ locateFile: filename => filename.endsWith('.wasm') ? wasmUrl : filename });
+const filePicker = document.querySelector('#file-picker');
+const projectPicker = document.querySelector('#project-picker');
 let rd;
+let loadingChemistry;
 let pdfModule;
 
 const nav = [
-  { id: 'overview', label: 'Обзор', icon: 'layout-grid' },
-  { id: 'sources', label: 'Источники', icon: 'folder-open' },
-  { id: 'compounds', label: 'Соединения', icon: 'flask-conical' },
+  { id: 'sources', label: 'Загрузка', icon: 'upload' },
   { id: 'review', label: 'Проверка', icon: 'clipboard-check' },
   { id: 'markush', label: 'Формула Маркуша', icon: 'layers-3' },
-  { id: 'draft', label: 'Черновик заявки', icon: 'file-text' }
+  { id: 'draft', label: 'Заявка', icon: 'file-text' }
 ];
 const defaults = () => ({ title: '', scope: 'observed', limits: { ...defaultLimits }, optional: true, audit: true, showRaw: false, edits: {} });
 let state = {
-  tab: 'overview', materials: [], decisions: {}, ignored: new Set(), data: null, options: defaults(), markush: null,
-  error: '', busy: '', search: '', filter: 'all', section: 'summary', toast: '', dialog: null, demo: false, reviewKey: '', reviewPick: null
+  tab: 'sources', materials: [], decisions: {}, ignored: new Set(), data: null, options: defaults(), markush: null,
+  error: '', busy: '', search: '', filter: 'all', section: 'summary', toast: '', dialog: null, demo: false, reviewKey: '', reviewPick: null, importLog: null
 };
 const pendingMaterials = () => state.materials.length;
 const count = () => state.data?.molecules.length ?? 0;
@@ -64,10 +64,37 @@ function showError(error) {
   render();
 }
 
+function prepareChemistry() {
+  if (!loadingChemistry) {
+    let timer;
+    loadingChemistry = Promise.race([
+      Promise.resolve().then(() => initRdkit({ locateFile: filename => filename.endsWith('.wasm') ? wasmUrl : filename })),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Истекло время загрузки модуля структур.')), 30_000);
+      })
+    ]).then(instance => { rd = instance; })
+      .catch(() => {
+        loadingChemistry = undefined;
+        throw new Error('Модуль структур не загрузился. Загруженные файлы доступны для просмотра. Повторите распознавание.');
+      }).finally(() => clearTimeout(timer));
+  }
+  return loadingChemistry;
+}
+
 function analyzeMaterials() {
-  if (!rd) return;
-  state.data = analyze(rd, state.materials.filter(source => !source.error), state.decisions);
+  const ready = state.materials.filter(source => !source.error && (rd || source.role !== 'structures'));
+  state.data = analyze(rd, ready, state.decisions);
   state.markush = null;
+}
+
+async function refreshAnalysis() {
+  try {
+    if (!rd && state.materials.some(source => source.role === 'structures' && source.input?.structures?.length)) {
+      state.busy = 'Распознаём химические структуры…';
+      render();
+      await prepareChemistry();
+    }
+  } finally { analyzeMaterials(); }
 }
 
 function navigate(tab, focus = true) {
@@ -90,67 +117,9 @@ function stat(label, value, glyph, tone = '') {
   return `<div class="stat"><span class="stat-icon ${tone}">${icon(glyph, 19)}</span><div><strong>${e(value)}</strong><span>${label}</span></div></div>`;
 }
 
-function renderOverview() {
-  const review = reviewState();
-  const data = state.data;
-  const hasFiles = Boolean(sourceCount());
-  const canReview = count() && review.open.length;
-  const needsExamples = count() && !review.total;
-  const canExport = count() && !needsExamples && !review.open.length;
-  const primary = canReview ? button('Продолжить проверку', 'review', 'clipboard-check', 'primary')
-    : needsExamples ? button('Добавить записку синтетика', 'pick', 'upload', 'primary', !!state.busy)
-    : canExport ? button('Открыть черновик', 'draft', 'file-text', 'primary')
-    : button('Добавить материалы', 'pick', 'upload', 'primary', !!state.busy);
-  const titleText = canReview ? 'Проверьте связи синтеза' : needsExamples ? 'Добавьте примеры синтеза' : canExport ? 'Соберите черновик' : 'Создайте патентное досье';
-  const subtitle = canReview ? 'Сопоставьте предложенные структуры с исходными записями.'
-    : needsExamples ? 'Структуры загружены. Добавьте исходные записи для сопоставления.'
-    : canExport ? 'Проверьте формулу Маркуша и разделы перед экспортом.'
-    : 'Загрузите структуры молекул, записки и данные испытаний.';
-  return pageHeading('Обзор проекта', hasFiles ? e(title()) : 'Рабочее пространство для подготовки патентной заявки.',
-    button('Поделиться', 'share', 'share-2', 'secondary') + button('Источники', 'sources', 'folder-open'))
-    + `<div class="workspace-grid">
-      <section class="workspace-card">
-        <div class="workspace-copy">
-          <div class="workspace-kicker">${icon(canReview ? 'clipboard-check' : canExport ? 'file-text' : 'upload', 17)} Следующее действие</div>
-          <h2>${titleText}</h2><p>${subtitle}</p>
-          <div class="hero-actions">${primary}${hasFiles ? '' : button('Открыть демо USP1', 'demo', 'flask-conical', 'secondary', !!state.busy)}</div>
-        </div>
-        <div class="workspace-decoration" aria-hidden="true"><div class="workspace-orbit"></div><div class="workspace-orbit orbit-second"></div><div class="workspace-orbit orbit-third"></div></div>
-      </section>
-      <section class="panel readiness-card">
-        ${panelHeading(hasFiles ? 'Сверка связей' : 'Демо USP1', '', hasFiles ? 'clipboard-check' : 'flask-conical')}
-        ${hasFiles ? `<div class="readiness-count"><strong>${review.resolved + review.rejected}</strong><span>из ${review.total} рассмотрено</span></div>
-          ${reviewBar(review)}<p>${review.resolved} подтверждено · ${review.rejected} отклонено</p>`
-          : `<p>Готовый пример на серии ингибиторов USP1. Можно сразу проверить связи и собрать DOCX.</p>
-            <div class="demo-metrics"><span><strong>15</strong> структур</span><span><strong>12</strong> примеров</span></div>`}
-        ${hasFiles ? button('Замечания по проекту', 'all-findings', '', 'link') :
-          button('Посмотреть пример', 'demo', '', 'link', !!state.busy)}
-      </section>
-    </div>
-    ${hasFiles ? `<div class="stats">
-      ${stat('Источники', sourceCount(), 'folder-open')}
-      ${stat('Уникальные структуры', count(), 'flask-conical', 'purple')}
-      ${stat('Примеры синтеза', review.total, 'file-text', 'green')}
-      ${stat('Данные активности', data?.results.length ?? 0, 'activity', 'amber')}
-    </div>` : ''}
-    <div class="overview-grid overview-bottom">
-      <section class="panel">
-        ${panelHeading('Этапы работы', '', 'layout-grid')}
-        <div class="route-list">${[
-          ['sources', 'Источники', hasFiles ? `${sourceCount()} загружено` : 'Добавить файлы', 'folder-open'],
-          ['review', 'Проверка', review.open.length ? `${review.open.length} к рассмотрению` : review.total ? 'Связи рассмотрены' : 'Сверить структуры и записи', 'clipboard-check'],
-          ['markush', 'Формула Маркуша', state.markush?.kind === 'core' ? `${state.markush.covers.length} структур в формуле` : 'Проверить охват', 'layers-3'],
-          ['draft', 'Черновик заявки', 'Редактировать и скачать DOCX', 'file-text']
-        ].map(([route, label, detail, glyph]) => `<button class="route-row" type="button" data-action="${route}">
-          <span class="route-icon">${icon(glyph, 18)}</span><span><strong>${label}</strong><small>${detail}</small></span>${icon('chevron-right', 17)}</button>`).join('')}</div>
-      </section>
-      <aside class="panel readout">
-        ${panelHeading(hasFiles ? 'Замечания по данным' : 'Как начать', '', hasFiles ? 'circle-alert' : 'book-open')}
-        ${hasFiles ? findings(data?.findings ?? [], 3) : `<p class="start-text">Поддерживаются SDF, MOL, DOCX, PDF, XLSX, CSV и TXT. Файлы обрабатываются в браузере.</p>
-          ${button('Открыть проект JSON', 'pick-project', 'folder-open', 'secondary', !!state.busy)}
-          <button type="button" class="text-btn" data-action="help">Руководство</button>`}
-      </aside>
-    </div>`;
+function reviewNavigation() {
+  return `<nav class="review-tabs" aria-label="Разделы проверки">${[['review', 'Очередь проверки'], ['compounds', 'Таблица соединений']].map(([route, label]) =>
+    button(label, route, '', state.tab === route ? 'primary' : 'secondary', false, `aria-current="${state.tab === route ? 'page' : 'false'}"`)).join('')}</nav>`;
 }
 
 function reviewBar(progress) {
@@ -161,8 +130,7 @@ function reviewBar(progress) {
 
 function renderReview() {
   const progress = reviewState();
-  const heading = pageHeading('Проверка связей', 'Сверьте структуру с исходной записью.',
-    button('Таблица соединений', 'compounds', 'flask-conical', 'secondary'));
+  const heading = pageHeading('Проверка связей', 'Сверьте структуру с исходной записью.') + reviewNavigation();
   if (!count()) return heading + empty('Загрузите структуры и синтетические записи для проверки.');
   if (!progress.total) return heading + empty('Добавьте записку синтетика с пронумерованными примерами.');
   const link = progress.open.find(item => item.key === state.reviewKey) ?? progress.open[0];
@@ -193,7 +161,7 @@ function renderReview() {
         ${status(link.number ? 'Предварительная связь' : 'Нужна структура', 'warning')}</div>
       <div class="evidence-grid">
         <div class="evidence-card candidate-card">
-          <label for="review-candidate">Структура из SDF</label>
+          <label for="review-candidate">Структура из источника</label>
           <select id="review-candidate"><option value="">Выберите соединение</option>${optionOrder.map(item =>
             `<option value="${item.number}" ${item.number === chosen ? 'selected' : ''}>№ ${item.number} · ${item.mass.toFixed(2)}${link.candidates.includes(item.number) ? ' · кандидат' : ''}</option>`).join('')}</select>
           ${tagged ? `<div class="review-structure" role="img" aria-label="Структура соединения ${tagged.number}">${tagged.svg}</div>
@@ -222,45 +190,90 @@ function renderReview() {
 
 function renderSources() {
   const sources = state.materials;
-  return pageHeading('Источники', 'Структуры, записки и результаты испытаний.',
-    button('Загрузить файлы', 'pick', 'upload', 'primary', !!state.busy)) + `  <div class="overview-grid">
-    <section class="panel">
-      ${panelHeading('Файлы проекта', 'Добавьте лабораторные материалы, структуры и таблицы.', 'folder-open')}
-      <button type="button" class="drop" id="dropzone" data-action="pick" ${state.busy ? 'disabled' : ''}>
-        <span class="drop-icon">${icon('upload', 23)}</span><strong>Перетащите файлы сюда</strong><span>или выберите на устройстве</span>
-        <small>SDF, MOL, DOCX, PDF, XLSX, CSV, TSV, TXT</small>
-      </button>
-      ${sources.length ? `<ul class="source-list">${sources.map((file, i) => `<li>
-        <span class="file-icon ${file.error ? 'file-error' : ''}">${icon(file.role === 'activity' ? 'file-spreadsheet' : file.role === 'structures' ? 'flask-conical' : 'file-text', 18)}</span>
-        <div class="file-info"><strong title="${a(file.name)}">${e(file.name)}</strong>
-          <small>${e(file.error || sourceDescription(file))}</small></div>
-        ${file.error ? status('Ошибка', 'danger') : `<label class="sr-only" for="role-${i}">Роль файла ${e(file.name)}</label>
-          <select class="role-select" id="role-${i}" data-role="${i}">${Object.entries(roleNames).map(([role, label]) => `<option value="${role}" ${file.role === role ? 'selected' : ''}>${label}</option>`).join('')}</select>`}
-        <button type="button" class="icon-btn" title="Удалить файл из проекта" aria-label="Удалить ${a(file.name)}" data-remove="${i}" ${state.busy ? 'disabled' : ''}>${icon('x', 17)}</button>
-      </li>`).join('')}</ul>` : ''}
-      <div class="panel-footer">
-        ${button('К соединениям', 'compounds', 'flask-conical', 'primary', !count())}
-        ${button('Открыть проект JSON', 'pick-project', 'folder-open', 'link', !!state.busy)}
-      </div>
-    </section>
-    <aside class="panel readout">
-      ${panelHeading('Проверка данных', 'Состояние источников и связей.', 'clipboard-check')}
-      ${state.data && sources.length ? findings(state.data.findings, 5) : `<ol class="guide-steps">
-        <li><span>1</span><div><strong>Загрузите материалы</strong><p>Структуры, записки и результаты испытаний.</p></div></li>
-        <li><span>2</span><div><strong>Проверьте соответствия</strong><p>Подтвердите связи по структуре и источникам.</p></div></li>
-        <li><span>3</span><div><strong>Соберите заявку</strong><p>Выберите формулу, отредактируйте разделы и скачайте DOCX.</p></div></li>
-      </ol>`}
-      <div class="privacy">${icon('shield-check', 20)}<div><strong>Файлы обрабатываются в браузере</strong><p>Сохраните проект в JSON, если нужно продолжить позже.</p></div></div>
-    </aside>
-  </div>`;
+  const activity = sources.reduce((sum, file) => sum + (file.error ? 0 : sourceFacts(file, state.data).results), 0);
+  const next = count() ? button('Продолжить к проверке', 'review', 'clipboard-check', 'primary', !!state.busy) : '';
+  const countText = count() ? 'Структуры готовы к проверке.' : sourceCount()
+    ? 'Добавьте SDF, MOL или таблицу с колонкой SMILES, чтобы связать данные с молекулами.'
+    : 'Начните со структур. Синтез и результаты испытаний можно добавить отдельными файлами.';
+  const batch = state.importLog;
+  return pageHeading('Загрузка данных', 'Добавьте материалы для патентной заявки.',
+    button('Открыть JSON', 'pick-project', 'folder-open', 'secondary', !!state.busy) +
+    button('Демо USP1', 'demo', 'flask-conical', 'secondary', !!state.busy))
+    + `<div class="intake-layout">
+      <section class="panel intake-card">
+        <h2>Файлы проекта</h2>
+        <div class="drop" id="dropzone">
+          <span class="drop-icon">${icon('upload', 25)}</span>
+          <div class="drop-content"><strong>Перетащите файлы сюда</strong><p>SDF, MOL, DOCX, PDF, XLSX, CSV, TSV, TXT · до 25 МБ на файл</p></div>
+          ${button('Выбрать файлы', 'pick', '', 'primary', !!state.busy)}
+        </div>
+        ${batch ? `<div class="import-summary ${batch.errors ? 'with-errors' : ''}" role="status">
+          ${icon(batch.complete ? batch.errors ? 'circle-alert' : 'check' : 'file', 18)}
+          <div><strong>${batch.complete ? 'Импорт завершён' : `Обработано ${batch.finished} из ${batch.total}`}</strong>
+            <p>${batch.complete ? `Добавлено: ${batch.added}${batch.duplicates ? ` · Уже в проекте: ${batch.duplicates}` : ''}${batch.errors ? ` · Ошибок: ${batch.errors}` : ''}`
+              : e(batch.current || 'Готовим файлы…')}</p>
+            ${batch.complete ? '' : `<progress value="${batch.finished}" max="${batch.total}" aria-label="Обработанные файлы"></progress>`}</div>
+        </div>` : ''}
+        ${sources.length ? `<ul class="source-list">${sources.map(renderSourceRow).join('')}</ul>` :
+          '<p class="intake-hint">Можно выбирать несколько файлов сразу.</p>'}
+      </section>
+      <aside class="intake-aside">
+        <section class="intake-results">
+          <h2>Что распознано</h2>
+          <div class="intake-metrics"><span><strong>${count()}</strong>Структуры</span><span><strong>${state.data?.links.length ?? 0}</strong>Синтез</span><span><strong>${activity}</strong>Результаты</span></div>
+          <p>${countText}</p>
+          ${next}
+        </section>
+        ${sourceCount() && state.data?.findings.length ? `<section class="panel intake-findings">
+          ${panelHeading('Что проверить', '', 'clipboard-check')}${findings(state.data.findings, 3)}
+        </section>` : ''}
+        <p class="intake-privacy">${icon('lock-keyhole', 17)} Материалы обрабатываются в браузере.</p>
+      </aside>
+    </div>`;
+}
+
+function renderSourceRow(file, index) {
+  const details = file.error ? '' : sourceDescription(file);
+  const roleOptions = Object.entries(roleNames).map(([role, label]) =>
+    `<option value="${role}" ${file.role === role ? 'selected' : ''}>${label}</option>`).join('');
+  return `<li class="source-row">
+    <span class="file-icon ${file.error ? 'file-error' : ''}">${icon(file.role === 'activity' ? 'file-spreadsheet' : file.role === 'structures' ? 'flask-conical' : 'file-text', 19)}</span>
+    <div class="file-info"><strong title="${a(file.name)}">${e(file.name)}</strong>
+      <p class="${file.error ? 'source-error' : ''}">${e(file.error || details)}</p></div>
+    <div class="source-controls">${file.error ? status('Ошибка', 'danger') : `
+      <label class="sr-only" for="role-${index}">Роль файла ${e(file.name)}</label>
+      <select class="role-select" id="role-${index}" data-role="${index}" ${state.busy ? 'disabled' : ''}>${roleOptions}</select>
+      <button type="button" class="btn secondary source-preview-button" data-source="${index}">Просмотр</button>`}
+      <button type="button" class="icon-btn" title="Удалить файл из проекта" aria-label="Удалить ${a(file.name)}" data-remove="${index}" ${state.busy ? 'disabled' : ''}>${icon('x', 17)}</button>
+    </div>
+  </li>`;
 }
 
 function sourceDescription(file) {
-  const { input, role } = file;
-  if (role === 'structures') return `${input.structures?.length ?? 0} записей структуры`;
-  if (input.patent?.id) return `${input.patent.id} · ${input.patent.activity?.length ?? 0} результатов извлечено`;
-  if (input.tables?.length) return `${input.tables.length} табл. · ${input.tables.reduce((sum, current) => sum + current.length, 0)} строк`;
-  return input.text ? `${ru.format(input.text.length)} знаков` : 'Содержимое не распознано';
+  const { totalStructures, structures, examples, results, tables, chars } = sourceFacts(file, state.data);
+  const parts = [];
+  if (totalStructures) parts.push(`Структуры: ${structures} из ${totalStructures}`);
+  if (file.role === 'chemistry') parts.push(`Примеры синтеза: ${examples}`);
+  if (results || tables && !chars) parts.push(`Результаты: ${results}`);
+  if (tables && !results && !totalStructures && !chars) parts.push('Для анализа нужны ID соединения и значения IC₅₀');
+  if (file.input.patent?.id) parts.push(file.input.patent.id);
+  if (!parts.length && chars) parts.push(`${ru.format(chars)} знаков текста`);
+  if (!parts.length && tables) parts.push(`Таблицы: ${tables}`);
+  return parts.join(' · ') || 'Нет данных для выбранной роли';
+}
+
+function renderSourcePreview(file) {
+  const { input, name } = file;
+  const molecules = state.data?.molecules.filter(molecule => molecule.origins.some(item => item.source === name)) ?? [];
+  const tables = input.tables?.slice(0, 3) ?? [];
+  return `<div class="source-extract"><p>${e(sourceDescription(file))}</p>
+    ${molecules.length ? `<h3>Распознанные структуры</h3><ul>${molecules.slice(0, 8).map(item =>
+      `<li><strong>№ ${item.number}</strong> <code>${e(item.smiles)}</code></li>`).join('')}</ul>` : ''}
+    ${tables.map((table, i) => `<h3>Таблица ${i + 1} · первые строки</h3><div class="table-scroll"><table class="data-table"><tbody>
+      ${table.slice(0, 5).map(row => `<tr>${Array.from(row.slice(0, 8), cell => `<td>${e(short(String(cell ?? ''), 240))}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>`).join('')}
+    ${input.text?.trim() ? `<h3>Извлечённый текст</h3><div class="source-preview" tabindex="0">${e(short(input.text, 3600))}</div>` : ''}
+     </div>`;
 }
 
 function findings(items, limit = Infinity) {
@@ -275,7 +288,7 @@ function pageHeading(heading, description, actions = '') {
   return `<div class="page-heading"><div><h1 id="main-title" tabindex="-1">${heading}</h1><p>${description}</p></div><div class="page-actions">${actions}</div></div>`;
 }
 
-function empty(message, action = 'sources', label = 'К источникам') {
+function empty(message, action = 'sources', label = 'К загрузке') {
   return `<div class="panel empty"><span class="panel-icon">${icon('flask-conical', 25)}</span><p>${message}</p>${button(label, action, '', 'secondary')}</div>`;
 }
 
@@ -286,7 +299,7 @@ function gradeCell(records) {
 
 function renderCompounds() {
   const data = state.data;
-  if (!count()) return pageHeading('Соединения', 'Сопоставление структур, записей синтеза и результатов.') + empty('Загрузите SDF или MOL, чтобы открыть таблицу соединений.');
+  if (!count()) return pageHeading('Соединения', 'Сопоставление структур, записей синтеза и результатов.') + reviewNavigation() + empty('Загрузите структуры, чтобы открыть таблицу соединений.');
   const search = state.search.trim().toLowerCase();
   const entries = activityGrid(data, state.options.limits);
   const linksBy = new Map();
@@ -305,7 +318,7 @@ function renderCompounds() {
   });
   return pageHeading('Соединения', 'Привязки, результаты испытаний и выбор соединений для формулы Маркуша.',
     button('Экспорт CSV', 'csv', 'arrow-down-to-line') + button('К формуле Маркуша', 'markush', 'layers-3', 'primary'))
-    + `<div class="stats detail-stats">${stat('Уникальные структуры', count(), 'flask-conical')}
+    + reviewNavigation() + `<div class="stats detail-stats">${stat('Уникальные структуры', count(), 'flask-conical')}
       ${stat('Связи подтверждены', data.links.filter(link => link.confidence === 'confirmed').length, 'link-2', 'green')}
       ${stat('Связи на проверке', data.pending + data.unmatched, 'clipboard-check', 'amber')}
       ${stat('Измерения и категории', data.results.length, 'activity', 'purple')}</div>
@@ -453,6 +466,10 @@ function renderDialog() {
       <li>Постройте каркас, выберите вариант охвата и проверьте заместители. Расширенный вариант требует экспертной оценки.</li>
       <li>Проверьте разделы, выставьте пороги IC₅₀ и скачайте DOCX. При необходимости сохраните проект в JSON.</li></ol>
       <a class="doc-link" href="./user-guide.html" target="_blank" rel="noopener">Подробное руководство</a>`;
+  } else if (info.type === 'source') {
+    const file = state.materials[info.index];
+    heading = e(file.name);
+    content = renderSourcePreview(file);
   } else if (info.type === 'scheme') {
     heading = 'Схема из исходной записи';
     content = `<img class="scheme-full" src="${a(info.image)}" alt="Схема из синтетической записи">`;
@@ -503,27 +520,27 @@ function renderDialog() {
 }
 
 function render() {
-  const page = { overview: renderOverview, sources: renderSources, compounds: renderCompounds, review: renderReview, markush: renderMarkush, draft: renderDraft }[state.tab];
-  const counts = { sources: sourceCount(), compounds: count(), review: reviewState().open.length };
+  const page = { sources: renderSources, compounds: renderCompounds, review: renderReview, markush: renderMarkush, draft: renderDraft }[state.tab];
+  const activeStage = state.tab === 'compounds' ? 'review' : state.tab;
   app.innerHTML = `<a class="skip" href="#main">К основному содержимому</a>
-    <header class="topbar"><div class="brand"><img src="/mark.svg" width="36" height="36" alt=""><span>Patent <b>Workbench</b></span></div>
-      <div class="top-divider"></div><span class="top-project" title="${a(title())}">${e(short(title(), 72))}</span>
-      <div class="top-actions"><span class="secure">${icon('lock-keyhole', 15)}<span>Локальная обработка</span></span>
-        <button class="icon-btn help" type="button" data-action="help" aria-label="Руководство" title="Руководство">${icon('circle-help', 21)}</button></div></header>
-    <div class="layout"><aside class="sidebar"><nav aria-label="Этапы работы">
-      ${nav.map(({ id, label, icon: glyph }) => `<button type="button" class="nav-btn ${state.tab === id ? 'selected' : ''}" data-action="${id}" title="${label}" ${state.tab === id ? 'aria-current="page"' : ''}>
-        ${icon(glyph, 19)}<span>${label}</span>${counts[id] ? `<small>${counts[id]}</small>` : ''}</button>`).join('')}
-    </nav>
-    <div class="sidebar-bottom"><button class="nav-btn" type="button" data-action="help">${icon('book-open', 18)}<span>Руководство</span></button>
-      ${state.demo ? '<span class="demo-label">Демопроект USP1</span>' : ''}</div>
-    </aside>
+    <header class="topbar"><div class="topbar-inner">
+      <button type="button" class="brand" data-action="sources" aria-label="Patent Workbench · к загрузке">
+        <img src="./mark.svg" width="38" height="38" alt=""><span>Patent <b>Workbench</b></span></button>
+      <span class="top-project" title="${a(title())}">${e(short(title(), 72))}</span>
+      <div class="top-actions">${button('Поделиться', 'share', 'share-2', 'secondary')}
+        <button class="icon-btn help" type="button" data-action="help" aria-label="Руководство" title="Руководство">${icon('circle-help', 22)}</button></div>
+    </div></header>
     <main id="main" class="main">
-      ${state.error ? `<div class="notice warning dismissible" role="alert">${icon('circle-alert')}<p>${e(state.error)}</p><button class="icon-btn" data-action="dismiss" aria-label="Скрыть сообщение">${icon('x', 17)}</button></div>` : ''}
+      <nav class="workflow-nav" aria-label="Этапы работы">
+        ${nav.map(({ id, label, icon: glyph }, index) => `<button type="button" class="workflow-step ${id === activeStage ? 'selected' : ''}" data-action="${id}" ${id === activeStage ? 'aria-current="step"' : ''}>
+          <span class="workflow-index">${index + 1}</span><span class="workflow-label">${label}</span>${icon(glyph, 18)}</button>`).join('')}
+      </nav>
+      ${state.error ? `<div class="notice warning dismissible" role="alert">${icon('circle-alert')}<p>${e(state.error)}</p>
+        ${state.materials.some(file => !file.error && file.role === 'structures') && !rd ? button('Распознать снова', 'retry-analysis', '', 'secondary', !!state.busy) : ''}
+        <button class="icon-btn" data-action="dismiss" aria-label="Скрыть сообщение">${icon('x', 17)}</button></div>` : ''}
       ${state.busy ? `<div class="progress" role="status"><span class="spinner"></span>${e(state.busy)}</div>` : ''}
       ${page()}
-    </main></div>
-    <input id="file-picker" type="file" accept=".sdf,.mol,.docx,.pdf,.xlsx,.csv,.tsv,.txt,.md" multiple hidden>
-    <input id="project-picker" type="file" accept=".json,application/json" hidden>
+    </main>
     ${renderDialog()}
     ${state.toast ? `<div class="toast">${icon('check', 19)}${e(state.toast)}</div>` : ''}`;
   createIcons({ icons, attrs: { 'stroke-width': 1.8 } });
@@ -542,45 +559,68 @@ async function work(label, action) {
   finally { state.busy = ''; render(); }
 }
 
-async function parseFile(file) {
-  if (file.size > 25_000_000) throw new Error('Файл превышает лимит 25 МБ.');
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let input;
-  if (file.name.toLowerCase().endsWith('.pdf')) {
-    if (!pdfModule) {
-      pdfModule = Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
-        .then(([mod, worker]) => { mod.GlobalWorkerOptions.workerSrc = worker.default; return mod; });
-    }
-    const pages = await readPdf(await pdfModule, bytes);
-    const patent = patentReference(pages, file.name);
-    if (!patent.text.trim()) throw new Error('В PDF нет текстового слоя. Загрузите версию с распознанным текстом.');
-    input = patent.id ? { ...patent, patent: { id: patent.id, activity: patent.activity, isUspExample: patent.isUspExample } }
-      : { text: patent.text, tables: [] };
-  } else {
-    input = parseMaterial(file.name, bytes);
+async function pdfPages(bytes) {
+  if (!pdfModule) {
+    pdfModule = Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+      .then(([mod, worker]) => { mod.GlobalWorkerOptions.workerSrc = worker.default; return mod; })
+      .catch(error => { pdfModule = undefined; throw error; });
   }
-  return { name: file.name, size: file.size, input, role: inferredRole(file.name, input) };
+  return readPdf(await pdfModule, bytes, (page, total) => {
+    if (page % 10 === 0 || page === total) {
+      state.busy = `Извлекаем текст PDF · ${page} из ${total} страниц`;
+      const indicator = document.querySelector('.progress');
+      if (indicator?.lastChild) indicator.lastChild.textContent = state.busy;
+    }
+  });
 }
 
 async function importFiles(files) {
   if (!files.length) return;
-  await work('Читаем файлы…', async () => {
-    await rdkit;
+  if (state.busy) {
+    toast('Дождитесь обработки текущих файлов.');
+    return;
+  }
+  state.tab = 'sources';
+  state.dialog = null;
+  const log = { total: files.length, finished: 0, added: 0, duplicates: 0, errors: 0, current: '', complete: false };
+  state.importLog = log;
+  await work('Готовим импорт…', async () => {
     for (const file of files) {
-      if (state.materials.some(old => old.name === file.name && old.size === file.size && !old.error)) continue;
+      log.current = file.name;
       state.busy = `Читаем ${file.name}…`;
       render();
+      await nextPaint();
       try {
-        state.materials.push(await parseFile(file));
+        const result = await ingestSource(file, state.materials, pdfPages);
+        if (result.status === 'duplicate') log.duplicates++;
+        else {
+          state.materials = state.materials.filter(item => !(item.error && item.name === file.name));
+          state.materials.push(result.source);
+          log.added++;
+        }
       } catch (error) {
-        state.materials.push({ name: file.name, size: file.size, error: error.message, role: 'notes', input: {} });
+        const message = error instanceof Error ? error.message : String(error);
+        const failed = { name: file.name, size: file.size, error: message, role: 'notes', input: {} };
+        const index = state.materials.findIndex(item => item.error && item.name === file.name);
+        if (index >= 0) state.materials[index] = failed;
+        else state.materials.push(failed);
+        log.errors++;
       }
+      log.finished++;
     }
-    state.demo = false;
-    state.tab = 'sources';
-    analyzeMaterials();
-    announce(`Источников в проекте: ${sourceCount()}.`);
+    if (log.added) {
+      state.demo = false;
+      log.current = 'Подводим итоги';
+      render();
+    }
+    try {
+      if (log.added || !rd) await refreshAnalysis();
+    } finally {
+      log.complete = true;
+      announce(`Импорт завершён. Добавлено: ${log.added}. Уже в проекте: ${log.duplicates}. Ошибок: ${log.errors}.`);
+    }
   });
+  document.querySelector('.import-summary')?.scrollIntoView({ block: 'nearest' });
 }
 
 function download(data, type, filename) {
@@ -617,10 +657,11 @@ function validateProject(project) {
     ignored: new Set(Array.isArray(project.ignored) ? project.ignored : []), options, demo: project.demo === true };
 }
 
-function loadProject(project) {
-  Object.assign(state, validateProject(project), { dialog: null, search: '', filter: 'all', section: 'summary', reviewKey: '', reviewPick: null });
-  analyzeMaterials();
-  navigate('overview', false);
+async function loadProject(project) {
+  Object.assign(state, validateProject(project), { dialog: null, search: '', filter: 'all', section: 'summary', reviewKey: '', reviewPick: null, importLog: null });
+  state.tab = 'sources';
+  await refreshAnalysis();
+  navigate('sources', false);
 }
 
 async function loadDemo() {
@@ -629,8 +670,7 @@ async function loadDemo() {
     const response = await fetch('./usp1-demo.json');
     if (!response.ok) throw new Error('Демопроект недоступен. Попробуйте загрузить исходные материалы.');
     const project = await response.json();
-    await rdkit;
-    loadProject(project);
+    await loadProject(project);
     announce('Демопроект загружен.');
   });
 }
@@ -715,7 +755,7 @@ async function aiRevise() {
 async function action(key) {
   if (['dismiss', 'close-dialog', 'help', 'all-findings'].includes(key) || !state.busy) {
     switch (key) {
-      case 'overview': case 'sources': case 'compounds': case 'review': case 'markush': case 'draft':
+      case 'sources': case 'compounds': case 'review': case 'markush': case 'draft':
         if (state.tab === 'draft') {
           try { chosenLimits(); } catch (error) { showError(error); return; }
         }
@@ -749,13 +789,19 @@ async function action(key) {
         document.querySelector('#review-title')?.focus();
         break;
       }
-      case 'pick': document.querySelector('#file-picker').click(); break;
-      case 'pick-project': document.querySelector('#project-picker').click(); break;
+      case 'retry-analysis': await work('Распознаём химические структуры…', refreshAnalysis); break;
+      case 'pick': filePicker.click(); break;
+      case 'pick-project': projectPicker.click(); break;
       case 'demo':
         if (pendingMaterials()) { state.dialog = { type: 'confirm-demo' }; render(); } else await loadDemo();
         break;
       case 'replace-demo': await loadDemo(); break;
-      case 'replace-project': loadProject(state.dialog.project); break;
+      case 'replace-project': {
+        const project = state.dialog.project;
+        state.dialog = null;
+        await work('Открываем проект…', () => loadProject(project));
+        break;
+      }
       case 'dismiss': state.error = ''; render(); break;
       case 'close-dialog': state.dialog = null; render(); break;
       case 'help': state.dialog = { type: 'guide' }; render(); break;
@@ -816,6 +862,7 @@ app.addEventListener('click', event => {
     analyzeMaterials();
     render();
   }
+  if (attrs.source !== undefined) { state.dialog = { type: 'source', index: Number(attrs.source) }; render(); }
   if (attrs.compound) { state.dialog = { type: 'compound', number: Number(attrs.compound) }; render(); }
   if (attrs.link) { state.dialog = { type: 'link', key: attrs.link }; render(); }
   if (attrs.confirm) {
@@ -850,14 +897,6 @@ app.addEventListener('input', ({ target }) => {
 
 app.addEventListener('change', async ({ target }) => {
   try {
-    if (target.id === 'file-picker') await importFiles(Array.from(target.files));
-    if (target.id === 'project-picker' && target.files[0]) {
-      if (target.files[0].size > 32_000_000) throw new Error('Файл проекта превышает 32 МБ.');
-      const project = JSON.parse(await target.files[0].text());
-      validateProject(project);
-      await rdkit;
-      if (pendingMaterials()) { state.dialog = { type: 'confirm-project', project }; render(); } else loadProject(project);
-    }
     if (target.id === 'review-candidate') {
       const open = reviewState().open;
       const link = open.find(item => item.key === state.reviewKey) ?? open[0];
@@ -869,7 +908,7 @@ app.addEventListener('change', async ({ target }) => {
     }
     if (target.dataset.role !== undefined) {
       state.materials[Number(target.dataset.role)].role = target.value;
-      analyzeMaterials(); render();
+      await work('Проверяем данные…', refreshAnalysis);
     }
     if (target.id === 'compound-filter') { state.filter = target.value; render(); document.querySelector('#compound-filter')?.focus(); }
     if (target.dataset.include) {
@@ -908,6 +947,25 @@ app.addEventListener('drop', event => {
   importFiles(Array.from(event.dataTransfer.files)).catch(showError);
 });
 
-rdkit.then(instance => { rd = instance; })
-  .catch(() => showError('Модуль химической обработки не загрузился. Обновите страницу.'));
+filePicker.addEventListener('change', () => {
+  const files = Array.from(filePicker.files);
+  filePicker.value = '';
+  importFiles(files).catch(showError);
+});
+
+projectPicker.addEventListener('change', async () => {
+  const [file] = projectPicker.files;
+  projectPicker.value = '';
+  if (!file || state.busy) return;
+  try {
+    if (file.size > 32_000_000) throw new Error('Файл проекта превышает 32 МБ.');
+    const project = JSON.parse(await file.text());
+    validateProject(project);
+    if (pendingMaterials()) {
+      state.dialog = { type: 'confirm-project', project };
+      render();
+    } else await work('Открываем проект…', () => loadProject(project));
+  } catch (error) { showError(error); }
+});
+
 render();

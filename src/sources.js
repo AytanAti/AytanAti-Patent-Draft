@@ -1,7 +1,12 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { DOMParser } from '@xmldom/xmldom';
 
-const textDecoder = new TextDecoder();
+function decodeText(bytes) {
+  if (bytes[0] === 255 && bytes[1] === 254) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 254 && bytes[1] === 255) return new TextDecoder('utf-16be').decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1251').decode(bytes); }
+}
 const simple = value => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/ё/g, 'е');
 export const normalizedHeader = value => simple(value).replace(/[^\p{L}\dµμ%]+/gu, '');
 export function compoundId(value) {
@@ -51,7 +56,7 @@ export function readDocx(bytes) {
   let text = '';
   const images = [];
   const visited = new Set();
-  const paragraphs = body.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'p');
+  const paragraphs = body.getElementsByTagNameNS(body.namespaceURI, 'p');
   for (const paragraph of Array.from(paragraphs)) {
     const content = elements(paragraph, 't').map(part => part.textContent).join('').trim();
     if (content) text += (text ? '\n' : '') + content;
@@ -182,18 +187,49 @@ function measure(raw, column, fallback) {
   return { raw: value, unit, qualifier: match[1] || '', nm: Number.isFinite(nm) ? nm : null, unsupported: !factors[unit] };
 }
 
+function isId(name) {
+  return /^(?:id|compound|compoundid|compoundno|compoundnumber|example|exampleno|exampleid|sample|sampleid|соединение|номерсоединения|nсоединения|noсоединения|idсоединения|идентификатор|номер|образец|код|cpd|cpdid|no|n)$/.test(name);
+}
+
+function namesOf(row) {
+  return Array.from(row, value => normalizedHeader(value) || (String(value).trim() === '№' ? 'n' : ''));
+}
+
+function isResult(name) {
+  return /ic50|usp[1l]|mdamb436|клеточн|фермент|^(?:activity|активность|result|результат|value|значение|category|категория)$/.test(name);
+}
+
+function tableStructures(tables) {
+  const matches = [];
+  for (const [tableIndex, table] of tables.entries()) {
+    const headingIndex = table.findIndex(row => namesOf(row).some(name => /^(?:smiles|canonicalsmiles|isomericsmiles)$/.test(name)));
+    if (headingIndex < 0) continue;
+    const columns = namesOf(table[headingIndex]);
+    const smilesIndex = columns.findIndex(name => /^(?:smiles|canonicalsmiles|isomericsmiles)$/.test(name));
+    const idIndex = columns.findIndex(isId);
+    for (let index = headingIndex + 1; index < table.length; index += 1) {
+      const row = table[index];
+      const smiles = String(row[smilesIndex] ?? '').trim();
+      if (smiles) matches.push({ smiles, id: String(row[idIndex] ?? '').trim(), record: matches.length + 1,
+        locator: `таблица ${tableIndex + 1}, строка ${index + 1}` });
+    }
+  }
+  return matches;
+}
+
 export function activityRows(rows, source, tableNumber = 1) {
-  const isId = name => /^(?:id|compound|compoundid|compoundno|compoundnumber|example|exampleno|exampleid|sample|sampleid|соединение|номерсоединения|номер|образец|код|cpd|cpdid|no|n)$/.test(name);
-  const namesOf = row => Array.from(row, value => normalizedHeader(value) || (String(value).trim() === '№' ? 'n' : ''));
-  const headerIndex = rows.findIndex(row => namesOf(row).some(isId));
+  const headerIndex = rows.findIndex(row => {
+    const names = namesOf(row);
+    return names.some(isId) && names.some(isResult);
+  });
   if (headerIndex < 0) return [];
   const columns = rows[headerIndex];
   const names = namesOf(columns);
   const idIndex = names.findIndex(isId);
   const assayIndex = names.findIndex(name => /^(?:assay|test|endpoint|target|мишень|тест|метод)$/.test(name));
   const unitIndex = names.findIndex(name => /^(?:unit|units|единица|единицы|едизм)$/.test(name));
-  const smilesIndex = names.findIndex(name => /^(?:smiles|canonicalsmiles|inchikey)$/.test(name));
-  const values = names.map((name, index) => ({ index, name })).filter(({ name }) => /ic50|usp[1l]|mdamb436|клеточн|фермент|^(?:activity|активность|result|результат|value|значение|category|категория)$/.test(name));
+  const smilesIndex = names.findIndex(name => /^(?:smiles|canonicalsmiles|isomericsmiles|inchikey)$/.test(name));
+  const values = names.map((name, index) => ({ index, name })).filter(({ name }) => isResult(name));
   return rows.slice(headerIndex + 1).flatMap((row, index) => {
     const id = compoundId(row[idIndex]);
     if (!id) return [];
@@ -245,20 +281,25 @@ export function patentReference(pages, source) {
 
 export function parseMaterial(name, bytes) {
   const extension = name.split('.').at(-1).toLowerCase();
-  if (extension === 'docx') return readDocx(bytes);
-  if (extension === 'xlsx') return { tables: readXlsx(bytes) };
-  const text = textDecoder.decode(bytes);
-  if (['sdf', 'mol'].includes(extension)) return { structures: parseSdf(text) };
-  if (['csv', 'tsv'].includes(extension)) return { tables: [readDelimited(text)] };
-  if (['txt', 'md'].includes(extension)) return { text, tables: [] };
-  throw new Error('Поддерживаются SDF, MOL, DOCX, PDF, XLSX, CSV, TSV и TXT.');
+  let input;
+  if (extension === 'docx') input = readDocx(bytes);
+  else if (extension === 'xlsx') input = { tables: readXlsx(bytes) };
+  else if (['sdf', 'mol'].includes(extension)) return { structures: parseSdf(decodeText(bytes)) };
+  else if (['csv', 'tsv'].includes(extension)) input = { tables: [readDelimited(decodeText(bytes))] };
+  else if (['txt', 'md'].includes(extension)) return { text: decodeText(bytes), tables: [] };
+  else throw new Error('Поддерживаются SDF, MOL, DOCX, PDF, XLSX, CSV, TSV и TXT.');
+
+  const structures = extension === 'docx' ? [] : tableStructures(input.tables);
+  return structures.length ? { ...input, structures } : input;
 }
 
 export function inferredRole(name, input) {
   if (input.structures) return 'structures';
   if (input.patent?.id) return 'reference';
-  if (/биолог|biolog|assay|protocol|протокол/i.test(name)) return 'biology';
-  if (/синтет|синтез|synthe|chemistry/i.test(name) || synthesisExamples(input.text ?? '', name).length) return 'chemistry';
-  if (input.tables?.length && input.tables.some(table => activityRows(table, name).length)) return 'activity';
+  if (input.text?.trim()) {
+    if (synthesisExamples(input.text, name).length || /синтет|синтез|synthe|chemistry/i.test(name)) return 'chemistry';
+    if (/биолог|biolog|assay|protocol|протокол/i.test(name)) return 'biology';
+  }
+  if (input.tables?.some(table => activityRows(table, name).length)) return 'activity';
   return 'notes';
 }
