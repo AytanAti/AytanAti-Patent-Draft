@@ -272,7 +272,7 @@ function renderSourcePreview(file) {
   return `<div class="source-extract"><p>${e(sourceDescription(file))}</p>
     ${molecules.length ? `<h3>Распознанные структуры</h3><ul>${molecules.slice(0, 8).map(item =>
       `<li><strong>№ ${item.number}</strong> <code>${e(item.smiles)}</code></li>`).join('')}</ul>` : ''}
-    ${tables.map((table, i) => `<h3>Таблица ${i + 1} · первые строки</h3><div class="table-scroll"><table class="data-table"><tbody>
+    ${tables.map((table, i) => `<h3>Таблица ${i + 1} · первые строки</h3><div class="table-scroll" tabindex="0" role="region" aria-label="Прокручиваемая таблица"><table class="data-table"><tbody>
       ${table.slice(0, 5).map(row => `<tr>${Array.from(row.slice(0, 8), cell => `<td>${e(short(String(cell ?? ''), 240))}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`).join('')}
     ${input.text?.trim() ? `<h3>Извлечённый текст</h3><div class="source-preview" tabindex="0">${e(short(input.text, 3600))}</div>` : ''}
@@ -336,7 +336,7 @@ function renderCompounds() {
         </select></label>
         <span class="table-count">В формуле ${selected().length} из ${count()}</span>
       </div>
-      <div class="table-scroll"><table class="data-table"><thead><tr>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Прокручиваемая таблица"><table class="data-table"><thead><tr>
         <th scope="col" title="Использовать в формуле">Вкл.</th><th scope="col">№</th><th scope="col">Структура</th>
         <th scope="col">Синтез</th>${data.assayList.map(assay => `<th scope="col">${e(assay)}</th>`).join('')}<th scope="col">Связь</th><th scope="col"><span class="sr-only">Подробнее</span></th>
       </tr></thead><tbody>${visible.map(({ molecule, assays }) => {
@@ -391,7 +391,7 @@ function renderMarkush() {
       <button class="text-btn" type="button" data-action="compounds">Изменить выбор соединений</button>
     </section></div>
     <section class="panel unlinked">${panelHeading('Заместители и их источники', 'Привязки R-позиций к конкретным соединениям.', 'link-2')}
-      <div class="table-scroll"><table class="data-table groups"><thead><tr><th>Позиция</th><th>Заместитель (SMILES)</th><th>Соединения</th></tr></thead>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Таблица заместителей"><table class="data-table groups"><thead><tr><th>Позиция</th><th>Заместитель (SMILES)</th><th>Соединения</th></tr></thead>
       <tbody>${model.sites.flatMap(site => site.options.map(item => `<tr><td><strong>R${site.position}</strong></td><td><code>${e(item.fragment)}</code></td><td>${item.numbers.join(', ')}</td></tr>`)).join('') ||
       '<tr><td colspan="3">На выбранном каркасе нет переменных позиций.</td></tr>'}</tbody></table></div></section>` : ''}`;
 }
