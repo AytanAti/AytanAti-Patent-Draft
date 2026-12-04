@@ -1,0 +1,3 @@
+Патент US10336752B2, таблица 8. Реестровые данные BindingDB, запись 9974 и карточки лигандов (CC BY 4.0). Подготовка: выбор полей, разделение источников, переупорядочение. https://patents.google.com/patent/US10336752B2/en#TABLE-US-00008
+https://www.bindingdb.org/rwd/jsp/dbsearch/PrimarySearch_ki.jsp?entryid=9974&tag=entry
+https://creativecommons.org/licenses/by/4.0/

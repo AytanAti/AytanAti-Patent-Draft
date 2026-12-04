@@ -3,7 +3,7 @@ import wasmUrl from '@rdkit/rdkit/dist/RDKit_minimal.wasm?url';
 import { Activity, ArrowDownToLine, BookOpen, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp, ClipboardCheck,
   File, FileSpreadsheet, FileText, FlaskConical, FolderOpen, Layers3, Link2, ListFilter, LockKeyhole, Search, Share2,
   Sparkles, Upload, X, createIcons } from 'lucide/dist/esm/lucide/src/lucide.js';
-import { activityGrid, analyze, caseTitle, defaultLimits, roleNames, validateLimits } from './analysis.js';
+import { activityGrid, analyze, caseTitle, categoryOf, defaultLimits, matchLabels, resultsDiffer, roleNames, validateLimits } from './analysis.js';
 import { buildMarkush } from './chemistry.js';
 import { editorSections, evidenceJson, exportCsv, exportSectionNames, makeDocx, makeRussianPackage, russianAbstractLength,
   russianAbstractTarget, russianApplicationForm, russianChecks, russianFiling, russianRules, scopeNames } from './draft.js';
@@ -61,7 +61,7 @@ const contextTips = {
     'Нажмите «Подтвердить», если связь верна, или «Отклонить», если связь ошибочна. «К следующей» оставляет текущую связь в очереди.'
   ]],
   compounds: ['Как выбрать соединения', [
-    'Найдите нужные соединения через поиск или фильтр.',
+    'Нажмите значение в столбце испытания, чтобы открыть исходные записи. Фильтр «С расхождениями» покажет соединения, у которых по одному испытанию различаются значения.',
     'Оставьте флажки в первом столбце у структур, которые должны войти в расчёт формулы и в перечень для выгрузки РФ.',
     'После выбора нажмите «К формуле Маркуша».'
   ]],
@@ -91,10 +91,12 @@ function tipButton(key, label = '') {
 }
 
 function closeDialog() {
+  const previous = state.dialog;
   const key = state.dialog?.type === 'tip' ? state.dialog.key : '';
   state.dialog = null;
   render();
   if (key) document.querySelector(`[data-tip="${key}"]`)?.focus({ preventScroll: true });
+  if (previous?.type === 'activity') document.getElementById(`activity-${previous.number}-${previous.assayIndex}`)?.focus({ preventScroll: true });
 }
 
 function announce(text) {
@@ -343,9 +345,13 @@ function empty(message, action = 'sources', label = 'К загрузке') {
   return `<div class="panel empty"><span class="panel-icon">${icon('flask-conical', 25)}</span><p>${message}</p>${button(label, action, '', 'secondary')}</div>`;
 }
 
-function gradeCell(records) {
-  if (!records?.length) return '<span class="muted" title="Нет данных">—</span>';
-  return records.map(item => `<span class="grade grade-${a((item.grade || 'none').toLowerCase())}" title="${a(item.raw + ' · ' + item.source + ' · ' + item.locator + (item.provisional ? ' · предварительно' : ''))}">${e(item.grade || 'Проверить')}${item.provisional ? '<sup>†</sup>' : ''}</span>`).join(' ');
+function gradeCell(records, number, assay, index) {
+  const grades = records.map(item => `<span class="grade grade-${a((item.grade || 'none').toLowerCase())}">${e(item.grade || 'Проверить')}${item.provisional ? '<sup>†</sup>' : ''}</span>`);
+  const differences = resultsDiffer(records, state.options.limits);
+  const values = records.map(item => item.grade || item.raw).join(', ') || 'Нет данных';
+  return `<button type="button" class="activity-cell" id="activity-${number}-${index}" data-activity="${index}" data-number="${number}"
+    aria-haspopup="dialog" aria-label="${a(`№ ${number}, ${assay}, ${values}. ${differences ? 'Есть расхождения. ' : ''}Разбор ячейки`)}"
+    title="${differences ? 'Сравнить различающиеся записи' : 'Разбор ячейки'}">${grades.join(' ') || '<span class="muted">—</span>'}${differences ? icon('circle-alert', 15) : ''}</button>`;
 }
 
 function renderCompounds() {
@@ -358,16 +364,17 @@ function renderCompounds() {
     if (!linksBy.has(link.number)) linksBy.set(link.number, []);
     linksBy.get(link.number).push(link);
   }
-  const visible = entries.filter(({ molecule }) => {
+  const visible = entries.filter(({ molecule, assays }) => {
     const links = linksBy.get(molecule.number) || [];
     const key = [molecule.number, molecule.smiles, molecule.inchiKey, ...molecule.origins.map(origin => origin.id),
       ...links.flatMap(link => [link.id, link.source])].join(' ').toLowerCase();
     if (search && !key.includes(search)) return false;
     if (state.filter === 'review') return links.some(link => link.confidence !== 'confirmed');
     if (state.filter === 'missing') return !links.length || data.missingCells.some(item => item.number === molecule.number);
+    if (state.filter === 'differences') return Object.values(assays).some(rows => resultsDiffer(rows, state.options.limits));
     return true;
   });
-  return pageHeading('Соединения', 'Привязки, результаты испытаний и выбор соединений для формулы Маркуша.',
+  return pageHeading('Соединения', 'Нажмите значение в столбце испытания, чтобы сверить его с источником.',
     button('Экспорт CSV', 'csv', 'arrow-down-to-line') + button('К формуле Маркуша', 'markush', 'layers-3', 'primary'))
     + reviewNavigation() + `<div class="stats detail-stats">${stat('Уникальные структуры', count(), 'flask-conical')}
       ${stat('Связи подтверждены', data.links.filter(link => link.confidence === 'confirmed').length, 'link-2', 'green')}
@@ -380,7 +387,7 @@ function renderCompounds() {
       <div class="table-toolbar">
         <label class="search">${icon('search', 17)}<input id="compound-search" type="search" value="${a(state.search)}" placeholder="Номер, ID или SMILES" autocomplete="off"></label>
         <label class="filter">${icon('list-filter', 17)}<select id="compound-filter" aria-label="Фильтр соединений">
-          ${[['all','Все соединения'],['review','На проверке'],['missing','С пропусками']].map(([value,label]) => `<option value="${value}" ${state.filter === value ? 'selected' : ''}>${label}</option>`).join('')}
+          ${[['all','Все соединения'],['review','На проверке'],['missing','С пропусками'],['differences','С расхождениями']].map(([value,label]) => `<option value="${value}" ${state.filter === value ? 'selected' : ''}>${label}</option>`).join('')}
         </select></label>
         <span class="table-count">В формуле ${selected().length} из ${count()}</span>
       </div>
@@ -395,7 +402,7 @@ function renderCompounds() {
           <td><strong>${molecule.number}</strong></td><td><div class="structure-cell"><div class="tiny-mol" aria-hidden="true">${molecule.svg}</div>
             <div><code title="${a(molecule.smiles)}">${e(short(molecule.smiles, 25))}</code><small>[M+H]⁺ ${molecule.mass.toFixed(2)}</small></div></div></td>
           <td>${links.length ? links.map(item => `ID ${e(item.label)}`).join(', ') : '<span class="muted">—</span>'}</td>
-          ${data.assayList.map(assay => `<td>${gradeCell(assays[assay])}</td>`).join('')}
+          ${data.assayList.map((assay, index) => `<td>${gradeCell(assays[assay], molecule.number, assay, index)}</td>`).join('')}
           <td>${pending ? status('На проверке', 'warning') : linked ? status('Подтверждена', 'success') : status('Только структура')}</td>
           <td><button class="icon-btn" type="button" aria-label="Подробнее о соединении ${molecule.number}" title="Подробнее" data-compound="${molecule.number}">${icon('chevron-right')}</button></td></tr>`;
       }).join('') || `<tr><td colspan="${7 + data.assayList.length}" class="no-results">По этому фильтру ничего не найдено.</td></tr>`}</tbody></table></div>
@@ -557,6 +564,26 @@ function linkEditor(link) {
   </article>`;
 }
 
+function activityDetail(number, assay) {
+  const records = state.data.results.filter(item => item.number === number && item.assay === assay);
+  if (!records.length) return '<p>В загруженных материалах для этой пары «соединение и испытание» нет привязанного результата. В таблице активности при экспорте эта ячейка останется пустой.</p>';
+  const different = resultsDiffer(records, state.options.limits);
+  const byKey = new Map(state.data.links.map(link => [link.key, link]));
+  return (different ? '<p class="notice warning">Значения или категории различаются. Сверьте строки источников и условия испытания.</p>' : '') +
+    `<div class="activity-records">${records.map(item => {
+      const grade = categoryOf(item, state.options.limits);
+      const support = (item.match?.synthesisKeys ?? []).map(key => byKey.get(key)).filter(Boolean);
+      return `<article class="activity-record"><h3>${e(item.source)}</h3><p>${e(item.locator)}</p><dl>
+        <dt>Исходное значение</dt><dd>${e(item.raw)}</dd>
+        ${Number.isFinite(item.nm) ? `<dt>В наномолях на литр</dt><dd>${e(item.qualifier)}${e(item.nm)} нМ</dd>` : ''}
+        <dt>Категория</dt><dd>${grade ? e(grade) + (item.category ? ' · из источника' : ' · по порогам проекта') : 'Требует проверки'}</dd>
+        <dt>ID в источнике</dt><dd>${e(item.sourceId ?? item.id)}</dd>
+        <dt>Связь со структурой</dt><dd>${e(matchLabels[item.match?.method] ?? 'Требует проверки')}${item.provisional ? ' · предварительно' : ''}</dd></dl>
+        ${support.map(link => `<details><summary>${e(link.heading)}</summary><p>${e(link.source)} · ${e(link.reason)}</p><div class="source-preview" tabindex="0">${e(link.body)}</div></details>`).join('')}
+      </article>`;
+    }).join('')}</div>`;
+}
+
 function renderDialog() {
   const info = state.dialog;
   if (!info) return '';
@@ -566,6 +593,10 @@ function renderDialog() {
     const [label, steps] = contextTips[info.key];
     heading = e(label);
     content = `<ol class="context-steps">${steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`;
+  } else if (info.type === 'activity') {
+    const assay = state.data.assayList[info.assayIndex];
+    heading = `№ ${info.number} · ${e(assay)}`;
+    content = activityDetail(info.number, assay);
   } else if (info.type === 'findings') {
     heading = 'Замечания по проекту'; content = findings(state.data?.findings ?? []);
   } else if (info.type === 'guide') {
@@ -587,7 +618,7 @@ function renderDialog() {
     const url = new URL('./', location.href).href;
     content = `<div class="share-options">
       <label for="share-url"><strong>Ссылка на приложение</strong><input id="share-url" value="${a(url)}" readonly></label>
-      <p>На размещённой версии пригласите зрителя по email через настройки доступа сайта в ChatGPT Sites.</p>
+      <p>Отправьте этот адрес, чтобы другой человек открыл приложение и демопроект USP1. Материалы вашей вкладки передаются отдельно.</p>
       ${button('Скопировать адрес', 'copy-link', 'link-2', 'primary')}
       <div class="share-divider"></div>
       <strong>Передать данные проекта</strong>
@@ -971,6 +1002,10 @@ app.addEventListener('click', event => {
     return;
   }
   if (attrs.action) action(attrs.action).catch(showError);
+  if (attrs.activity !== undefined) {
+    state.dialog = { type: 'activity', number: Number(attrs.number), assayIndex: Number(attrs.activity) };
+    render();
+  }
   if (attrs.reviewOpen) {
     state.reviewKey = attrs.reviewOpen;
     state.reviewPick = null;
@@ -1114,3 +1149,21 @@ projectPicker.addEventListener('change', async () => {
 });
 
 render();
+
+// Validation links open a new project from the same public files used in the test.
+const series = new URLSearchParams(location.search).get('series');
+const validationFolders = { tyk2: 'tyk2', 'tyk2-a': 'a', 'tyk2-b': 'b' };
+if (Object.hasOwn(validationFolders, series)) {
+  work('Открываем материалы TYK2…', async () => {
+    const materials = [];
+    for (const name of ['structures.csv', 'identity.txt', 'table-8.csv']) {
+      const response = await fetch('./validation/' + validationFolders[series] + '/' + name);
+      if (!response.ok) throw new Error('Не удалось загрузить ' + name + '. Обновите страницу для повторной попытки.');
+      const { source } = await ingestSource(new globalThis.File([await response.blob()], name), materials);
+      materials.push(source);
+    }
+    await loadProject({ format: 'patent-workbench', version: 1, materials,
+      options: { profile: 'pct', title: 'Сверка серии TYK2 по US 10,336,752 B2' } });
+    navigate('compounds', false);
+  });
+}

@@ -2,6 +2,7 @@ import { structures, moleculeKey } from './chemistry.js';
 import { activityRows, compoundId, synthesisExamples } from './sources.js';
 
 export const defaultLimits = { a: 50, b: 1000, c: 10000 };
+export const matchLabels = { structure: 'Совпадение структуры', identifier: 'Исходный идентификатор', synthesis: 'Через пример синтеза' };
 export const roleNames = { structures: 'Структуры', chemistry: 'Синтез и аналитика', biology: 'Биологические протоколы',
   activity: 'Результаты испытаний', reference: 'Патентный источник', notes: 'Справочный материал' };
 
@@ -80,22 +81,41 @@ function resolveResults(rd, compounds, links, input, findings) {
     const byAlias = compounds.filter(mol => mol.origins.some(origin => origin.id && compoundId(origin.id) === result.id));
     const connected = links.filter(link => link.id === result.id && link.number);
     const numbers = [...new Set(connected.map(link => link.number))];
-    const number = exact.length === 1 ? exact[0].number
-      : byAlias.length === 1 ? byAlias[0].number
-      : byAlias.length < 2 && numbers.length === 1 ? numbers[0]
-      : undefined;
+    let number;
+    let method = 'unresolved';
+    let synthesisKeys = [];
+    if (exact.length === 1) {
+      number = exact[0].number;
+      method = 'structure';
+    } else if (byAlias.length === 1) {
+      number = byAlias[0].number;
+      method = 'identifier';
+    } else if (byAlias.length < 2 && numbers.length === 1) {
+      number = numbers[0];
+      method = 'synthesis';
+      synthesisKeys = connected.map(link => link.key);
+    }
     if (!number) {
       findings.push({ level: 'warning', title: 'Результат без однозначной структуры',
         message: `${result.source}, ${result.locator} · ID ${result.id} · ${result.assay}` });
     }
-    const provisional = !!number && exact.length !== 1 && byAlias.length !== 1 &&
-      !connected.some(link => link.number === number && link.confidence === 'confirmed');
-    resolved.push({ ...result, number, provisional });
+    const provisional = method === 'synthesis' && !connected.some(link => link.confidence === 'confirmed');
+    resolved.push({ ...result, number, provisional, match: { method, synthesisKeys } });
   }
   return resolved;
 }
 
-function deduplicateResults(results, findings) {
+export function resultsDiffer(records, limits) {
+  if (records.length < 2) return false;
+  const grades = new Set(records.map(record => categoryOf(record, limits)).filter(Boolean));
+  const values = new Set(records.filter(record => Number.isFinite(record.nm)).map(record => {
+    const qualifier = (record.qualifier || '').replace('<=', '≤').replace('>=', '≥');
+    return qualifier + record.nm.toPrecision(15);
+  }));
+  return grades.size > 1 || values.size > 1;
+}
+
+function findResultDifferences(results, findings) {
   const grouped = new Map();
   for (const result of results.filter(item => item.number)) {
     const key = `${result.number}|${result.assay}`;
@@ -104,12 +124,7 @@ function deduplicateResults(results, findings) {
   }
   for (const items of grouped.values()) {
     const [first] = items;
-    const observed = new Set(items.flatMap(item => {
-      const category = categoryOf(item, defaultLimits);
-      return category ? [category] : [];
-    }));
-    const actualValues = new Set(items.filter(result => Number.isFinite(result.nm)).map(result => `${result.qualifier}:${result.nm}`));
-    if (observed.size > 1 || actualValues.size > 1) findings.push({ level: 'warning', title: 'Несогласованные результаты',
+    if (resultsDiffer(items, defaultLimits)) findings.push({ level: 'warning', title: 'Несогласованные результаты',
       message: `№ ${first.number} · ${first.assay} · ${items.map(item => `${item.raw} (${item.source})`).join(' / ')}` });
   }
 }
@@ -161,7 +176,7 @@ export function analyze(rd, materials, decisions = {}) {
   }
   if (results.some(record => record.unsupported)) findings.push({ level: 'warning', title: 'Есть значения без распознанных единиц',
     message: 'Укажите pM, nM, µM или mM в заголовке столбца, ячейке значения или поле «Единица».' });
-  deduplicateResults(results, findings);
+  findResultDifferences(results, findings);
   const assayList = [...new Set(results.map(result => result.assay))];
   const missingCells = molecules.flatMap(mol => assayList.filter(assay => !results.some(result => result.number === mol.number && result.assay === assay))
     .map(assay => ({ number: mol.number, assay })));

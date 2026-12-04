@@ -140,6 +140,15 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .status.danger, .grade-d { color: #a44644; background: #fcebec; }
 .grade-b { color: #2451b4; background: #edf0f3; }
 .grade sup { line-height: .65; }
+.activity-cell { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; border: 0; border-radius: 6px; background: transparent; padding: 3px; min-height: 36px; min-width: 36px; color: var(--warning); }
+.activity-cell:hover .grade, .activity-cell:hover .muted { text-decoration: underline; }
+.activity-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.activity-record { min-width: 0; border-top: 1px solid var(--line); padding: 12px 0 0; overflow-wrap: anywhere; }
+.activity-record dl { margin: 12px 0; }
+.activity-record dt, .activity-record > p { font-size: .9rem; color: var(--muted); }
+.activity-record dd { margin: 2px 0 9px; }
+.activity-record summary { cursor: pointer; font-weight: 650; }
+@media (pointer: coarse) { .activity-cell { min-width: 44px; min-height: 44px; } }
 .no-results { text-align: center; padding: 26px !important; color: var(--muted); }
 .unlinked { margin-top: 17px; }
 

@@ -1,0 +1,12 @@
+ID;SMILES
+BDBM332882;Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCOCC2)c2C(=O)NCc2n1
+BDBM332916;Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCCC2)c2C(=O)NCc2n1
+BDBM332942;Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCOCC2)c2C(=O)NCc2n1
+BDBM332968;Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCCC2)c2C(=O)NCc2n1
+BDBM332970;CCN(CC)C(=O)c1ccc(Nc2cc(nc3CNC(=O)c23)-c2c(F)cccc2F)cc1
+BDBM332986;CC1(O)CCN(CC1)C(=O)c1ccc(Nc2cc(nc3CNC(=O)c23)-c2c(F)cccc2F)cc1
+BDBM332998;Fc1cccc(C#N)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCOCC2)c2C(=O)NCc2n1
+BDBM406663;Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1
+BDBM406676;Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCC2)c2C(=O)NCc2n1
+BDBM406678;Fc1cccc(C#N)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1
+BDBM406679;Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2C[C@@H]3COC[C@@H]3C2)c2C(=O)NCc2n1 |r|

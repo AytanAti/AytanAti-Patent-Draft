@@ -1,7 +1,7 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell,
   TableRow, TextRun, WidthType, Header, Footer, PageNumber } from 'docx';
 import { zipSync } from 'fflate';
-import { activityGrid, assayNames, caseTitle } from './analysis.js';
+import { activityGrid, assayNames, caseTitle, matchLabels } from './analysis.js';
 
 export const russianRules = 'https://www.consultant.ru/document/cons_doc_LAW_445029/a0c057d5391f511cec652a087dc70202e205288c/';
 export const russianApplicationForm = 'https://rospatent.gov.ru/ru/documentforms/zayavlenie-o-vydache-patenta-rossiyskoy-federacii-na-izobretenie';
@@ -376,12 +376,19 @@ export function exportCsv(analysis, limits) {
     const safe = /^[=+\-@\t\r]/.test(clean) ? `'${clean}` : clean;
     return `"${safe.replaceAll('"', '""')}"`;
   };
-  const rows = [['№', 'SMILES', 'Тест', 'Категория', 'IC50 (нМ)', 'Источник', 'Позиция', 'Предварительно']];
+  const rows = [['№', 'SMILES', 'Тест', 'Категория', 'IC50 (нМ)', 'Источник', 'Позиция', 'Предварительно',
+    'ID в источнике', 'Основание сопоставления', 'Опорные примеры синтеза']];
+  const linksByKey = new Map(analysis.links.map(link => [link.key, link]));
   for (const { molecule, assays } of activityGrid(analysis, limits)) {
     for (const [assay, records] of Object.entries(assays)) {
-      if (!records.length) rows.push([molecule.number, molecule.smiles, assay, '', '', '', '', '']);
-      for (const item of records) rows.push([molecule.number, molecule.smiles, assay, item.grade,
-        Number.isFinite(item.nm) ? item.qualifier + item.nm : '', item.source, item.locator, item.provisional ? 'Да' : 'Нет']);
+      if (!records.length) rows.push([molecule.number, molecule.smiles, assay, '', '', '', '', '', '', '', '']);
+      for (const item of records) {
+        const examples = (item.match?.synthesisKeys ?? []).map(key => linksByKey.get(key))
+          .filter(Boolean).map(link => [link.source, link.heading, link.reason].join(' · '));
+        rows.push([molecule.number, molecule.smiles, assay, item.grade,
+          Number.isFinite(item.nm) ? item.qualifier + item.nm : '', item.source, item.locator, item.provisional ? 'Да' : 'Нет',
+          item.sourceId ?? item.id, matchLabels[item.match?.method] ?? '', examples.join(' / ')]);
+      }
     }
   }
   return '\uFEFF' + rows.map(row => row.map(escape).join(';')).join('\r\n');

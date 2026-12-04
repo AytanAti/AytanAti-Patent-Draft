@@ -1,0 +1,1066 @@
+{
+  "project": "",
+  "scopes": "observed",
+  "thresholdsNM": {
+    "a": 50,
+    "b": 1000,
+    "c": 10000
+  },
+  "compounds": [
+    {
+      "number": 1,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(N4CCOCC4)cn3)c21",
+      "inchiKey": "KLZVSYSRODCTRH-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 1,
+          "id": "BDBM332882",
+          "label": ""
+        }
+      ],
+      "mass": 424.158,
+      "heavyAtoms": 31
+    },
+    {
+      "number": 2,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(N4CCCC4)cn3)c21",
+      "inchiKey": "SQXFNQLIHVJNCQ-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 2,
+          "id": "BDBM332916",
+          "label": ""
+        }
+      ],
+      "mass": 408.163,
+      "heavyAtoms": 30
+    },
+    {
+      "number": 3,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(C(=O)N4CCOCC4)cc3)c21",
+      "inchiKey": "XDTKWAGKBLDFOE-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 3,
+          "id": "BDBM332942",
+          "label": ""
+        }
+      ],
+      "mass": 451.1576,
+      "heavyAtoms": 33
+    },
+    {
+      "number": 4,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(C(=O)N4CCCCC4)cc3)c21",
+      "inchiKey": "XAPSKXRNPLUYQZ-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 4,
+          "id": "BDBM332968",
+          "label": ""
+        }
+      ],
+      "mass": 449.1784,
+      "heavyAtoms": 33
+    },
+    {
+      "number": 5,
+      "smiles": "CCN(CC)C(=O)c1ccc(Nc2cc(-c3c(F)cccc3F)nc3c2C(=O)NC3)cc1",
+      "inchiKey": "FEMLEBODPHKMLC-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 5,
+          "id": "BDBM332970",
+          "label": ""
+        }
+      ],
+      "mass": 437.1784,
+      "heavyAtoms": 32
+    },
+    {
+      "number": 6,
+      "smiles": "CC1(O)CCN(C(=O)c2ccc(Nc3cc(-c4c(F)cccc4F)nc4c3C(=O)NC4)cc2)CC1",
+      "inchiKey": "QNFPIKUVWUWARI-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 6,
+          "id": "BDBM332986",
+          "label": ""
+        }
+      ],
+      "mass": 479.1889,
+      "heavyAtoms": 35
+    },
+    {
+      "number": 7,
+      "smiles": "N#Cc1cccc(F)c1-c1cc(Nc2ccc(C(=O)N3CCOCC3)cc2)c2c(n1)CNC2=O",
+      "inchiKey": "LQQFWAIOMGFOLL-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 7,
+          "id": "BDBM332998",
+          "label": ""
+        }
+      ],
+      "mass": 458.1623,
+      "heavyAtoms": 34
+    },
+    {
+      "number": 8,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(C(=O)N4CCCC4)cc3)c21",
+      "inchiKey": "XEOSMOXXYGCQLD-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 8,
+          "id": "BDBM406663",
+          "label": ""
+        }
+      ],
+      "mass": 435.1627,
+      "heavyAtoms": 32
+    },
+    {
+      "number": 9,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(C(=O)N4CCC4)cc3)c21",
+      "inchiKey": "MMDIGXOWIQALPQ-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 9,
+          "id": "BDBM406676",
+          "label": ""
+        }
+      ],
+      "mass": 421.1471,
+      "heavyAtoms": 31
+    },
+    {
+      "number": 10,
+      "smiles": "N#Cc1cccc(F)c1-c1cc(Nc2ccc(C(=O)N3CCCC3)cc2)c2c(n1)CNC2=O",
+      "inchiKey": "GJJIXKDQZNQQIM-UHFFFAOYSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 10,
+          "id": "BDBM406678",
+          "label": ""
+        }
+      ],
+      "mass": 442.1674,
+      "heavyAtoms": 33
+    },
+    {
+      "number": 11,
+      "smiles": "O=C1NCc2nc(-c3c(F)cccc3F)cc(Nc3ccc(C(=O)N4C[C@H]5COC[C@H]5C4)cc3)c21",
+      "inchiKey": "ODBNOQBNPBRPNZ-IYBDPMFKSA-N",
+      "origins": [
+        {
+          "source": "structures.csv",
+          "record": 11,
+          "id": "BDBM406679",
+          "label": ""
+        }
+      ],
+      "mass": 477.1733,
+      "heavyAtoms": 35
+    }
+  ],
+  "synthesis": [
+    {
+      "id": "1",
+      "label": "1",
+      "heading": "Compound 1",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|1|0",
+      "number": 8,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        8
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "2",
+      "label": "2",
+      "heading": "Compound 2",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|2|1",
+      "number": 8,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        8
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "4",
+      "label": "4",
+      "heading": "Compound 4",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|4|2",
+      "number": 8,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        8
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "5",
+      "label": "5",
+      "heading": "Compound 5",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|5|3",
+      "number": 8,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        8
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "6",
+      "label": "6",
+      "heading": "Compound 6",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|6|4",
+      "number": 8,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        8
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "7",
+      "label": "7",
+      "heading": "Compound 7",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|7|5",
+      "number": 2,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        2
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "8",
+      "label": "8",
+      "heading": "Compound 8",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCOCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|8|6",
+      "number": 1,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        1
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "9",
+      "label": "9",
+      "heading": "Compound 9",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCOCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|9|7",
+      "number": 3,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        3
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "10",
+      "label": "10",
+      "heading": "Compound 10",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|10|8",
+      "number": 4,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        4
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "11",
+      "label": "11",
+      "heading": "Compound 11",
+      "smiles": "CCN(CC)C(=O)c1ccc(Nc2cc(nc3CNC(=O)c23)-c2c(F)cccc2F)cc1",
+      "source": "identity.txt",
+      "key": "identity.txt|11|9",
+      "number": 5,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        5
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "12",
+      "label": "12",
+      "heading": "Compound 12",
+      "smiles": "CC1(O)CCN(CC1)C(=O)c1ccc(Nc2cc(nc3CNC(=O)c23)-c2c(F)cccc2F)cc1",
+      "source": "identity.txt",
+      "key": "identity.txt|12|10",
+      "number": 6,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        6
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "14",
+      "label": "14",
+      "heading": "Compound 14",
+      "smiles": "Fc1cccc(C#N)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCOCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|14|11",
+      "number": 7,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        7
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "15",
+      "label": "15",
+      "heading": "Compound 15",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|15|12",
+      "number": 9,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        9
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "16",
+      "label": "16",
+      "heading": "Compound 16",
+      "smiles": "Fc1cccc(C#N)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCC2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|16|13",
+      "number": 10,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        10
+      ],
+      "sourceImages": 0
+    },
+    {
+      "id": "17",
+      "label": "17",
+      "heading": "Compound 17",
+      "smiles": "Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2C[C@@H]3COC[C@@H]3C2)c2C(=O)NCc2n1",
+      "source": "identity.txt",
+      "key": "identity.txt|17|14",
+      "number": 11,
+      "reason": "Совпала химическая структура",
+      "confidence": "confirmed",
+      "candidates": [
+        11
+      ],
+      "sourceImages": 0
+    }
+  ],
+  "results": [
+    {
+      "id": "1",
+      "sourceId": "1",
+      "assay": "TYK2",
+      "raw": "56.9",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 56.9,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 2",
+      "inchiKey": "",
+      "number": 8,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|1|0"
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "sourceId": "2",
+      "assay": "TYK2",
+      "raw": "85.3",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 85.3,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 3",
+      "inchiKey": "",
+      "number": 8,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|2|1"
+        ]
+      }
+    },
+    {
+      "id": "4",
+      "sourceId": "4",
+      "assay": "TYK2",
+      "raw": "78.5",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 78.5,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 5",
+      "inchiKey": "",
+      "number": 8,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|4|2"
+        ]
+      }
+    },
+    {
+      "id": "5",
+      "sourceId": "5",
+      "assay": "TYK2",
+      "raw": "72.6",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 72.6,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 6",
+      "inchiKey": "",
+      "number": 8,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|5|3"
+        ]
+      }
+    },
+    {
+      "id": "6",
+      "sourceId": "6",
+      "assay": "TYK2",
+      "raw": "93.2",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 93.2,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 7",
+      "inchiKey": "",
+      "number": 8,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|6|4"
+        ]
+      }
+    },
+    {
+      "id": "7",
+      "sourceId": "7",
+      "assay": "TYK2",
+      "raw": "390.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 390,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 8",
+      "inchiKey": "",
+      "number": 2,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|7|5"
+        ]
+      }
+    },
+    {
+      "id": "8",
+      "sourceId": "8",
+      "assay": "TYK2",
+      "raw": "33.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 33,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 9",
+      "inchiKey": "",
+      "number": 1,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|8|6"
+        ]
+      }
+    },
+    {
+      "id": "9",
+      "sourceId": "9",
+      "assay": "TYK2",
+      "raw": "134.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 134,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 10",
+      "inchiKey": "",
+      "number": 3,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|9|7"
+        ]
+      }
+    },
+    {
+      "id": "10",
+      "sourceId": "10",
+      "assay": "TYK2",
+      "raw": "90.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 90,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 11",
+      "inchiKey": "",
+      "number": 4,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|10|8"
+        ]
+      }
+    },
+    {
+      "id": "11",
+      "sourceId": "11",
+      "assay": "TYK2",
+      "raw": "119.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 119,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 12",
+      "inchiKey": "",
+      "number": 5,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|11|9"
+        ]
+      }
+    },
+    {
+      "id": "12",
+      "sourceId": "12",
+      "assay": "TYK2",
+      "raw": "136.0",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 136,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 13",
+      "inchiKey": "",
+      "number": 6,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|12|10"
+        ]
+      }
+    },
+    {
+      "id": "14",
+      "sourceId": "14",
+      "assay": "TYK2",
+      "raw": "24.2",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 24.2,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 15",
+      "inchiKey": "",
+      "number": 7,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|14|11"
+        ]
+      }
+    },
+    {
+      "id": "15",
+      "sourceId": "15",
+      "assay": "TYK2",
+      "raw": "74.1",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 74.1,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 16",
+      "inchiKey": "",
+      "number": 9,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|15|12"
+        ]
+      }
+    },
+    {
+      "id": "16",
+      "sourceId": "16",
+      "assay": "TYK2",
+      "raw": "17.7",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 17.7,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 17",
+      "inchiKey": "",
+      "number": 10,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|16|13"
+        ]
+      }
+    },
+    {
+      "id": "17",
+      "sourceId": "17",
+      "assay": "TYK2",
+      "raw": "88.6",
+      "unit": "nm",
+      "qualifier": "",
+      "nm": 88.6,
+      "unsupported": false,
+      "source": "table-8.csv",
+      "locator": "таблица 1, строка 18",
+      "inchiKey": "",
+      "number": 11,
+      "provisional": false,
+      "match": {
+        "method": "synthesis",
+        "synthesisKeys": [
+          "identity.txt|17|14"
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "level": "info",
+      "title": "Протоколы не добавлены",
+      "message": "Добавьте записку биолога для раздела Examples."
+    },
+    {
+      "level": "warning",
+      "title": "Несогласованные результаты",
+      "message": "№ 8 · TYK2 · 56.9 (table-8.csv) / 85.3 (table-8.csv) / 78.5 (table-8.csv) / 72.6 (table-8.csv) / 93.2 (table-8.csv)"
+    }
+  ],
+  "markush": {
+    "kind": "core",
+    "covers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "core": "[#8;A;+0]=[#6;A;+0]-2-[#7;A;+0]-[#6;A;+0]-[#6;a;+0]:3:[#7;a;+0]:[#6;a;+0](-[#6;a;+0]:1:[#6;a;+0](-[#9;A;+0]):[#6;a;+0]:[#6;a;+0]:[#6;a;+0]:[#6;a;+0]1):[#6;a;+0]:[#6;a;+0](-[#7;A;+0]):[#6;a;+0]23",
+    "atoms": 18,
+    "representative": 2,
+    "formulaDrawn": true,
+    "sites": [
+      {
+        "position": 14,
+        "options": [
+          {
+            "fragment": "F[*:14]",
+            "numbers": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8,
+              9,
+              11
+            ]
+          },
+          {
+            "fragment": "N#C[*:14]",
+            "numbers": [
+              7,
+              10
+            ]
+          }
+        ]
+      },
+      {
+        "position": 17,
+        "options": [
+          {
+            "fragment": "c1cc([*:17])ncc1N1CCOCC1",
+            "numbers": [
+              1
+            ]
+          },
+          {
+            "fragment": "c1cc([*:17])ncc1N1CCCC1",
+            "numbers": [
+              2
+            ]
+          },
+          {
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCOCC1",
+            "numbers": [
+              3,
+              7
+            ]
+          },
+          {
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCCCC1",
+            "numbers": [
+              4
+            ]
+          },
+          {
+            "fragment": "CCN(CC)C(=O)c1ccc([*:17])cc1",
+            "numbers": [
+              5
+            ]
+          },
+          {
+            "fragment": "CC1(O)CCN(C(=O)c2ccc([*:17])cc2)CC1",
+            "numbers": [
+              6
+            ]
+          },
+          {
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCCC1",
+            "numbers": [
+              8,
+              10
+            ]
+          },
+          {
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCC1",
+            "numbers": [
+              9
+            ]
+          },
+          {
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CC2COCC2C1",
+            "numbers": [
+              11
+            ]
+          }
+        ]
+      }
+    ],
+    "observed": [
+      {
+        "number": 1,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "c1cc([*:17])ncc1N1CCOCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 2,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "c1cc([*:17])ncc1N1CCCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 3,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCOCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 4,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCCCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 5,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "CCN(CC)C(=O)c1ccc([*:17])cc1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 6,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "CC1(O)CCN(C(=O)c2ccc([*:17])cc2)CC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 7,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "N#C[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCOCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": false
+      },
+      {
+        "number": 8,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 9,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      },
+      {
+        "number": 10,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "N#C[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CCCC1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": false
+      },
+      {
+        "number": 11,
+        "groups": [
+          {
+            "positions": [
+              14
+            ],
+            "fragment": "F[*:14]",
+            "connectionCount": 1
+          },
+          {
+            "positions": [
+              17
+            ],
+            "fragment": "O=C(c1ccc([*:17])cc1)N1CC2COCC2C1",
+            "connectionCount": 1
+          }
+        ],
+        "symmetry": true
+      }
+    ],
+    "independent": true,
+    "combinations": 18,
+    "observedDistinct": 11
+  }
+}

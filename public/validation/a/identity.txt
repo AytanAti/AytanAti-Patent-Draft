@@ -1,0 +1,19 @@
+Compound 8
+SMILES: Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCOCC2)c2C(=O)NCc2n1
+Реестровый ID: BDBM332882
+Источник: https://www.bindingdb.org/rwd/bind/chemsearch/marvin/MolStructure.jsp?monomerid=332882
+
+Compound 10
+SMILES: Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCCCC2)c2C(=O)NCc2n1
+Реестровый ID: BDBM332968
+Источник: https://www.bindingdb.org/rwd/bind/chemsearch/marvin/MolStructure.jsp?monomerid=332968
+
+Compound 15
+SMILES: Fc1cccc(F)c1-c1cc(Nc2ccc(cc2)C(=O)N2CCC2)c2C(=O)NCc2n1
+Реестровый ID: BDBM406676
+Источник: https://www.bindingdb.org/rwd/bind/chemsearch/marvin/MolStructure.jsp?monomerid=406676
+
+Compound 7
+SMILES: Fc1cccc(F)c1-c1cc(Nc2ccc(cn2)N2CCCC2)c2C(=O)NCc2n1
+Реестровый ID: BDBM332916
+Источник: https://www.bindingdb.org/rwd/bind/chemsearch/marvin/MolStructure.jsp?monomerid=332916

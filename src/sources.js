@@ -235,7 +235,7 @@ export function activityRows(rows, source, tableNumber = 1) {
     if (!id) return [];
     return values.flatMap(({ index: at }) => {
       const measured = measure(row[at], columns[at], row[unitIndex]);
-      return measured ? [{ id, assay: assayLabel(row[assayIndex] || columns[at]), ...measured, source,
+      return measured ? [{ id, sourceId: String(row[idIndex]).trim(), assay: assayLabel(row[assayIndex] || columns[at]), ...measured, source,
         locator: `таблица ${tableNumber}, строка ${headerIndex + index + 2}`,
         smiles: names[smilesIndex] === 'inchikey' ? '' : row[smilesIndex],
         inchiKey: names[smilesIndex] === 'inchikey' ? row[smilesIndex] : '' }] : [];
@@ -270,7 +270,7 @@ export function patentReference(pages, source) {
         if (categories.length === 2) cellX = categories[1].x;
         for (const [index, item] of categories.entries()) {
           const cellular = index === 1 || (categories.length === 1 && cellX && Math.abs(item.x - cellX) < 14);
-          activity.push({ id: compoundId(number.str), assay: cellular ? 'MDA-MB-436' : 'USP1/UAF1', category: item.str,
+          activity.push({ id: compoundId(number.str), sourceId: number.str, assay: cellular ? 'MDA-MB-436' : 'USP1/UAF1', category: item.str,
             raw: item.str, source, locator: `таблица 2, стр. PDF ${page.number}`, reference: true });
         }
       }
